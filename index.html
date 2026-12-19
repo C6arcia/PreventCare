@@ -254,6 +254,7 @@
       var hasHypertension = recordData.Condition.some(function (condition) {
         return /hypertension|high blood pressure/i.test(resourceText(condition));
       });
+      var conditionDataUnavailable = loadErrors.indexOf("Condition") >= 0;
       if (age != null && age >= 18 && !hasHypertension) {
         var bpObservations = recordData.Observation.filter(isBloodPressure)
           .sort(function (a, b) { return dateValue(b) - dateValue(a); });
@@ -262,8 +263,10 @@
           kind: "screening",
           priority: 1,
           tier: "Preventive screening · review",
-          title: "Review blood pressure screening",
-          why: "The patient is an adult and no hypertension condition was found in the returned Condition records. The clinician should confirm history and screening context; the app does not determine screening interval or eligibility.",
+          title: conditionDataUnavailable ? "Confirm blood pressure screening context" : "Review blood pressure screening",
+          why: conditionDataUnavailable
+            ? "Condition history could not be loaded, so the app cannot check whether hypertension is already recorded. Confirm the history before applying screening guidance."
+            : "No hypertension condition was found in the returned Condition records. Confirm history and screening context; the app does not determine screening interval or eligibility.",
           evidence: bpObservations.length
             ? bpObservations.slice(0, 2).map(function (item) {
                 return (conceptText(item.code) || "Blood pressure") + ": " + observationValue(item) + dateSuffix(observationDate(item));
@@ -271,7 +274,7 @@
             : "No blood pressure Observation found in the returned records. Confirm in other chart sources or with the patient.",
           sourceLabel: "USPSTF · Hypertension in Adults: Screening",
           sourceUrl: guidelineLinks.hypertension,
-          defaultStatus: bpObservations.length ? "Needs chart review" : "Needs confirmation"
+          defaultStatus: conditionDataUnavailable || !bpObservations.length ? "Needs confirmation" : "Needs chart review"
         });
       }
 
@@ -620,12 +623,17 @@
       return coding ? coding.display : "";
     }
 
+    function conceptValues(value) {
+      if (!value) return [];
+      return Array.isArray(value) ? value : [value];
+    }
+
     function resourceText(resource) {
       return [
         conceptText(resource.code),
-        (resource.category || []).map(conceptText).join(" "),
-        (resource.type || []).map(conceptText).join(" "),
-        (resource.reasonCode || []).map(conceptText).join(" "),
+        conceptValues(resource.category).map(conceptText).join(" "),
+        conceptValues(resource.type).map(conceptText).join(" "),
+        conceptValues(resource.reasonCode).map(conceptText).join(" "),
         resource.text && resource.text.div ? resource.text.div.replace(/<[^>]*>/g, " ") : ""
       ].filter(Boolean).join(" ");
     }
