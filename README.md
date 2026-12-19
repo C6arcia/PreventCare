@@ -1,8 +1,14 @@
 # PreventCare
 
-PreventCare is a clinician-facing dashboard for reviewing one adult patient’s preventive care at a time. It brings relevant chart history together, highlights items that may need attention, and helps the clinician prepare a brief note. It is a prototype for review, not a substitute for clinical judgment.
+PreventCare is an application for primary care clinicians reviewing an adult patient’s preventive care during a visit. Screening, vaccination, and test history can be spread across the chart, making it hard to see what may need follow-up. The app brings relevant records together, highlights items to review, and helps the clinician record decisions and draft a visit note. It uses synthetic data and is a prototype, and is NOT a substitute for clinical judgment.
 
-## Launch instructions
+## GitHub Repository 
+https://github.com/C6arcia/PreventCare.git
+
+## Application Link
+https://launch.smarthealthit.org/provider-login?response_type=code&client_id=my_web_app&scope=launch+openid+fhirUser+patient%2FPatient.read+patient%2FCondition.read+patient%2FObservation.read+patient%2FImmunization.read+patient%2FProcedure.read+patient%2FEncounter.read&redirect_uri=https%3A%2F%2Fc6arcia.github.io%2FPreventCare%2Findex.html&aud=https%3A%2F%2Flaunch.smarthealthit.org%2Fv%2Fr4%2Ffhir&state=smCHArtUQ0clccg8&launch=WzAsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0&code_challenge=JlGSj26DPCCSji6KY46sqPw0J5i27x2J-6F_jDzh9OI&code_challenge_method=S256&login_type=provider
+
+## Launch Instructions
 
 1. Open the [SMART Health IT App Launcher](https://launch.smarthealthit.org/).
 2. Choose **Provider EHR Launch** and **FHIR R4**.
@@ -21,7 +27,7 @@ A successful launch shows the patient’s name and details, followed by preventi
 
 PreventCare is intended for primary care clinicians. It helps them review screening, vaccination, and follow-up history without scanning several separate parts of the chart. The dashboard organizes patient details and records into a visual priority view, identifies potential preventive care opportunities from age and recorded history, and provides a single note draft for the visit.
 
-Compared with the PirateQuest starter app, PreventCare replaces the original experience with a SMART on FHIR patient launch, a preventive care dashboard, history summaries, age and record-based prompts, and a note drafting workflow.
+Compared with the SMART app starter, PreventCare adds a secure patient launch, a dashboard that summarizes preventive care history, prompts based on the patient’s age and records, and a tool to draft a visit note.
 
 ## Requirement 2: FHIR data retrieval and use
 
@@ -74,4 +80,4 @@ This prototype is read-only. It does not write the note, review decisions, or ot
 
 ## Requirement 6: “Kill the Clipboard”
 
-**Not applicable.** PreventCare is designed for clinicians and does not currently create a patient-facing information-sharing link, QR code, or SMART Health Link.
+**Not applicable.** PreventCare is designed for clinicians and does not currently create a patient-facing information sharing link, QR code, or SMART Health Link.
