@@ -721,7 +721,7 @@
 
     function quantityText(quantity, labValue, original) {
       var value = Number(quantity.value);
-      var display = labValue && !original && Number.isFinite(value) ? value.toFixed(2) : String(quantity.value);
+      var display = !original && Number.isFinite(value) ? value.toFixed(2) : String(quantity.value);
       return display + (quantity.unit ? " " + quantity.unit : "");
     }
 
