@@ -262,6 +262,9 @@
 
       var age = patientInfo ? ageFromBirthDate(patientInfo.birthDate) : null;
       var conditionUnavailable = queryErrors.indexOf("Condition") >= 0;
+      var screeningRecordsUnavailable = ["Procedure", "Observation", "Encounter"].some(function (resourceType) {
+        return queryErrors.indexOf(resourceType) >= 0;
+      });
       var hypertension = activeConditions().some(function (condition) {
         return /hypertension|high blood pressure/i.test(resourceText(condition));
       });
@@ -358,7 +361,7 @@
         var bmiValue = bmiObservation ? Number(bmiObservation.valueQuantity.value) : null;
         var bmiOverweight = bmiValue != null && bmiValue >= 25;
         var glucoseMatches = findScreeningEvidence(/a1c|hemoglobin a1c|glycated hemoglobin|fasting glucose|plasma glucose|glucose tolerance/i);
-        var diabetesReview = screeningReviewState(glucoseMatches, false, function () { return 36; });
+        var diabetesReview = screeningReviewState(glucoseMatches, false, function () { return 36; }, screeningRecordsUnavailable);
         var conditionHistoryUnavailable = queryErrors.indexOf("Condition") >= 0;
         var bmiSummary = bmiObservation
           ? "Latest recorded BMI: " + bmiValue.toFixed(2) + " on " + (dateText(observationDate(bmiObservation)) || "date not recorded") + ". "
@@ -400,7 +403,7 @@
 
       if (age >= 40 && age <= 74) {
         var breastMatches = findScreeningEvidence(/mammograph|breast cancer screen/i);
-        var breastReview = screeningReviewState(breastMatches, false, function () { return 24; });
+        var breastReview = screeningReviewState(breastMatches, false, function () { return 24; }, screeningRecordsUnavailable);
         output.push({
           id: "breast-screening",
           className: "review-card",
@@ -877,7 +880,16 @@
       return null;
     }
 
-    function screeningReviewState(matches, selective, intervalForItem) {
+    function screeningReviewState(matches, selective, intervalForItem, recordsUnavailable) {
+      if (recordsUnavailable) {
+        return {
+          tag: "Records incomplete · review chart",
+          suggestion: "Check chart manually",
+          summary: matches.length
+            ? "Some screening records could not be loaded. Returned matching records are shown; verify the full history in the chart."
+            : "Screening records could not be fully loaded. Check the chart; missing results here do not mean screening was missed."
+        };
+      }
       if (!matches.length) {
         return {
           tag: selective ? "Selective review · confirm history" : "Potentially due · confirm history",
