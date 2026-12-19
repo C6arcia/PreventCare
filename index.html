@@ -33,7 +33,7 @@
     .patient-card, .notice, .card, .note-panel { border: 1px solid var(--line); border-radius: .8rem; background: #fff; }
     .patient-card { padding: .9rem 1rem; margin: 1rem 0 .7rem; }
     .patient-card h2 { margin-bottom: .55rem; font-size: 1.1rem; }
-    .deceased-flag { display: inline-block; width: fit-content; margin: .15rem 0 .2rem; padding: .1rem .45rem; border-radius: .3rem; color: #7d2525; background: #fff0ef; font-size: .78rem; font-weight: 750; }
+    .patient-field .deceased-flag { display: inline-block; width: fit-content; margin: .15rem 0 .2rem; padding: .1rem .45rem; border-radius: .3rem; color: #7d2525; background: #fff0ef; font-size: .78rem; font-weight: 750; }
     .patient-info { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .45rem 1rem; }
     .patient-field { min-width: 0; }
     .patient-field span { display: block; color: var(--muted); font-size: .78rem; }
@@ -54,6 +54,8 @@
     .icon { width: 1.35rem; flex: 0 0 1.35rem; text-align: center; font-size: 1.05rem; line-height: 1.4; }
     .app-tag { display: inline-flex; padding: .15rem .5rem; border-radius: 999px; background: var(--teal-soft); color: #135c5e; font-size: .76rem; font-weight: 750; white-space: nowrap; }
     .potential-tag { background: var(--amber-soft); color: var(--amber); }
+    .status-block { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
+    .app-suggestion { color: var(--muted); font-size: .76rem; font-weight: 650; text-align: right; }
     .subline { margin: .45rem 0; color: #3c5663; font-size: .91rem; }
     .reason { margin: .45rem 0 0; color: #3c5663; font-size: .88rem; }
     .result-table { width: 100%; margin-top: .6rem; border-collapse: collapse; font-size: .88rem; }
@@ -95,10 +97,8 @@
       .defer-fields { grid-template-columns: 1fr; }
     }
       .record-list { margin: .35rem 0 .2rem; padding-left: 1.25rem; }
-    .record-list > li { margin: .5rem 0; }
-    .record-heading { margin: 0; color: var(--ink); font-size: .96rem; font-weight: 700; }
-    .record-meta { margin: .1rem 0 .35rem; padding-left: 1.1rem; color: var(--muted); font-size: .82rem; }
-    .record-meta li + li { margin-top: .08rem; }
+    .record-list > li { margin: .35rem 0; color: var(--muted); font-size: .84rem; }
+    .record-date { color: var(--ink); font-weight: 750; }
       .evidence-list { margin-top: .35rem; }
     .evidence-line { margin: .2rem 0; white-space: pre-line; }
   </style>
@@ -432,10 +432,19 @@
         titleWrap.appendChild(title);
         head.appendChild(titleWrap);
 
-        var tag = document.createElement("span");
-        tag.className = "app-tag" + (card.tag && /Potentially due/i.test(card.tag) ? " potential-tag" : "");
-        tag.textContent = card.tag ? card.tag + " · App suggests: " + card.suggestion : "App suggests: " + card.suggestion;
-        head.appendChild(tag);
+        var statusBlock = document.createElement("div");
+        statusBlock.className = "status-block";
+        if (card.tag) {
+          var tag = document.createElement("span");
+          tag.className = "app-tag" + (/Potentially due/i.test(card.tag) ? " potential-tag" : "");
+          tag.textContent = card.tag;
+          statusBlock.appendChild(tag);
+        }
+        var suggestion = document.createElement("span");
+        suggestion.className = "app-suggestion";
+        suggestion.textContent = "App suggests: " + card.suggestion;
+        statusBlock.appendChild(suggestion);
+        head.appendChild(statusBlock);
         article.appendChild(head);
 
         if (card.type === "results") {
@@ -518,24 +527,18 @@
         return (Number.isNaN(bDate) ? 0 : bDate) - (Number.isNaN(aDate) ? 0 : aDate);
       }).forEach(function (record) {
         var item = document.createElement("li");
-        var heading = document.createElement("p");
-        heading.className = "record-heading";
-        heading.textContent = record.date || "Date not recorded";
-        item.appendChild(heading);
-        var fields = document.createElement("ul");
-        fields.className = "record-meta";
+        var date = document.createElement("strong");
+        date.className = "record-date";
+        date.textContent = record.date || "Date not recorded";
+        item.appendChild(date);
         [
-          ["Status", record.status],
-          ["Value", record.value],
-          ["Type", record.type],
-          ["Flag", record.flag]
-        ].forEach(function (pair) {
-          if (!pair[1]) return;
-          var field = document.createElement("li");
-          field.textContent = pair[0] + ": " + pair[1];
-          fields.appendChild(field);
+          record.status,
+          record.value,
+          record.type,
+          record.flag ? "Flag: " + record.flag : ""
+        ].filter(Boolean).forEach(function (field) {
+          item.appendChild(document.createTextNode(" | " + field));
         });
-        item.appendChild(fields);
         list.appendChild(item);
       });
       return list;
