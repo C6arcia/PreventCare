@@ -1,137 +1,120 @@
 # PreventCare
 
-PreventCare is a clinician-facing SMART on FHIR prototype for primary care. It helps a clinician review preventive-care information for the patient currently open in the EHR, organize follow-up and confirmation prompts, and prepare one editable visit-note draft.
+PreventCare is a clinician-facing SMART on FHIR prototype for primary care. It helps a clinician review age- and history-based prevention prompts for the one patient currently open in an EHR, inspect selected chart records, and prepare a single editable note draft.
 
-It is a workflow aid, not a clinical decision system. It uses limited age and matching-record rules to suggest screenings for clinician review; it cannot establish that a service is definitively overdue or that a vaccine is due. A missing record in the returned FHIR data is shown as something to confirm, not proof that care was missed.
+The meaningful feature beyond the starter app is the prevention review workflow: a prioritized record view, separate lines for dated records, limited age/history screening cues, per-reading blood pressure ranges, and clinician review/defer actions. It does not diagnose or write to the patient chart.
 
-## Who it is for
+## Who it is for and what it does
 
-Primary care clinicians reviewing preventive care with one patient at a time.
+PreventCare is for primary care clinicians reviewing preventive care with one patient at a time. It helps surface records and possible next steps that are easy to miss when the clinician must search several parts of the chart.
 
-## What it does
+The clinician can:
 
-- Launches from a simulated EHR with a selected synthetic patient.
-- Reads the patient and available Patient, Condition, Observation, Immunization, Procedure, and Encounter resources.
-- Places observations with coded abnormal interpretations at the top for clinician review, with multiple results listed separately.
-- Shows limited age- and history-based review prompts for colorectal, breast, and prediabetes/type 2 diabetes screening, plus blood pressure history.
-- Shows an age-based, potentially due Shingrix review prompt for adults 50 and older when no matching completed record is found; it tells the clinician to confirm history.
-- Shows a short app-suggested next step, while the clinician marks only Reviewed with patient or Deferred by patient.
-- Captures an optional deferral reason and follow-up date.
-- Displays numeric lab values to two decimal places and preserves the original FHIR value in the expanded details.
-- Builds one editable visit-note draft that can be reviewed and copied into the chart.
+- Review patient demographics and active conditions.
+- Inspect abnormal-coded observations, blood pressure readings, screening history, and immunization history.
+- See limited prompts for colorectal screening, mammography eligibility, and diabetes screening.
+- Mark an item “Reviewed with patient” or “Deferred by patient,” with an optional reason and follow-up date.
+- Build and edit one note draft, then copy it for clinician review and manual entry in the EHR.
 
-## What is new beyond the starter app
+## Try the app with synthetic data
 
-The starter page showed a few selected observations to a patient. PreventCare changes the audience and purpose: it launches in a clinician's EHR context, reads several patient-specific resource types, prioritizes review prompts, records visit decisions in the browser, and assembles a single note draft.
+The supported demo sandbox is the SMART Health IT R4 App Launcher. Use synthetic patients only.
 
-## Run the app
-
-The app is published as a GitHub Pages project site:
-
-- App: https://c6arcia.github.io/PreventCare/
-- SMART launch page: https://c6arcia.github.io/PreventCare/launch.html
-
-To try it:
-
-1. Open the SMART Health IT App Launcher at https://launch.smarthealthit.org/.
-2. Choose Provider EHR Launch and FHIR R4.
+1. Open the [SMART Health IT App Launcher](https://launch.smarthealthit.org/).
+2. Choose **Provider EHR Launch** and **FHIR R4**.
 3. Select a synthetic patient and provider.
-4. Set the app launch URL to https://c6arcia.github.io/PreventCare/launch.html.
+4. Set the app launch URL to [https://c6arcia.github.io/PreventCare/launch.html](https://c6arcia.github.io/PreventCare/launch.html).
 5. Launch the app and complete the sandbox authorization.
 
-Open the app through the launcher each time. Opening the Pages site directly does not provide the SMART authorization state.
+Launch PreventCare from the sandbox each time. Opening or refreshing the Pages dashboard directly does not provide a SMART authorization state; the app needs the EHR launch context.
 
 ## SMART on FHIR workflow and settings
 
 ### Launch type and context
 
-PreventCare uses Provider EHR Launch in the SMART Health IT launcher. The simulated EHR supplies the FHIR server issuer (iss) and an opaque launch value (launch) in the URL to launch.html. That launch context identifies the patient selected in the simulated EHR. The app does not hard-code the patient's ID or server URL.
+PreventCare uses **EHR launch** (Provider EHR Launch), not standalone launch. The SMART simulator opens `launch.html` with an `iss` parameter identifying the selected FHIR server and an opaque `launch` parameter identifying the EHR launch session. The patient is selected in the simulated EHR. The app gets the patient context after authorization from `client.patient.id`; it does not hard-code a patient ID.
 
-### FHIR server and SMART discovery
+### FHIR server base URL (`iss`) and discovery
 
-The test sandbox is the SMART Health IT R4 server. launch.html takes iss from the launch URL. fhirclient uses the issuer to discover the authorization and token endpoints from the server's SMART configuration (.well-known/smart-configuration).
+The app connects to the SMART Health IT **FHIR R4** simulator. The base URL is supplied dynamically as `iss` at launch, so there is no single simulator URL hard-coded in the app. In a recording, show the actual `iss` value in the launch URL (synthetic sandbox only).
+
+In `launch.html`, fhirclient receives the issuer and discovers the authorization and token endpoints from the server’s SMART configuration at the well-known SMART configuration location. The browser is then sent to the authorization endpoint.
 
 ### Client ID
 
-my_web_app is the public test client ID used by the sandbox. It identifies the app during authorization. It is not a client secret or an access token. A real EHR deployment would require the app to be registered and use the client ID issued for that registration.
+`my_web_app` is the public test client ID configured for the sandbox app. It identifies the application in the authorization request. It is not a client secret and is not an access token. A production EHR deployment would require registering the app and using the client ID issued for that registration.
 
 ### Scopes
 
-launch.html requests the following scopes:
+`launch.html` requests:
 
-- launch — asks for the EHR launch context, including the selected patient.
-- openid and fhirUser — request the authenticated user's identity context.
-- patient/Patient.read — read the selected patient's demographics.
-- patient/Condition.read, patient/Observation.read, patient/Immunization.read, patient/Procedure.read, and patient/Encounter.read — read those resource types for the selected patient.
+- `launch`: requests the EHR launch context.
+- `openid` and `fhirUser`: request the authenticated user’s identity context. The current dashboard does not display the clinician identity.
+- `patient/Patient.read`: read the selected patient’s demographics and deceased indicator.
+- `patient/Condition.read`: read conditions used for context such as a recorded hypertension or colorectal-risk history.
+- `patient/Observation.read`: read results and measurements, including abnormal interpretations, blood pressure, BMI, and possible screening labs.
+- `patient/Immunization.read`: read vaccine history.
+- `patient/Procedure.read`: read procedures such as colonoscopy or mammography history.
+- `patient/Encounter.read`: read encounter history that may contain screening context.
 
-The authorization server may grant fewer scopes than requested. The server can also deny an individual FHIR request. The page shows a partial-data message when a resource query fails.
+These are read-only patient scopes. The authorization server may grant fewer scopes than requested, and individual FHIR requests may fail. The app then shows a partial-data notice and prompts chart review rather than treating missing information as proof that care was not provided.
 
 ### Redirect URI
 
-redirectUri: index.html tells fhirclient to return to the app's index.html after authorization. It resolves to the page under the current GitHub Pages site. A production registration must allow the exact redirect URI used by the app.
+The app sets `redirectUri: "index.html"` in `launch.html`. fhirclient resolves this relative URI to the dashboard page under the current GitHub Pages site: `https://c6arcia.github.io/PreventCare/index.html`. The redirect URI in a production app registration must exactly match the URI used by the app.
 
 ### Starting and completing authorization
 
-In launch.html, FHIR.oauth2.authorize() starts SMART authorization. The library reads iss and launch from the EHR launch URL, discovers the authorization server, and sends the browser through the authorization-code flow.
+- **Start — `FHIR.oauth2.authorize()` in `launch.html`:** the SDK reads the EHR-supplied `iss` and `launch`, discovers the SMART authorization endpoint, and redirects the browser to it. The clinician authorizes access in the sandbox.
+- **Return and token — `FHIR.oauth2.ready()` in `index.html`:** after authorization, the server returns the browser to the redirect URI with the authorization response. fhirclient validates the response, completes the authorization-code/access-token exchange at the token endpoint, and prepares the authorized client. Because this is a public browser app, no client secret is embedded in the repository.
+- **FHIR reads:** only after `ready()` resolves does the dashboard use the authorized client to read the selected patient and search that patient’s resources.
 
-After authorization, the server redirects the browser to index.html with the authorization response. FHIR.oauth2.ready() restores the SMART client and completes the token handling. The app then makes authorized FHIR requests. The library manages the protocol details; it does not make the app's FHIR requests on its own.
+The SDK performs the protocol details, but the flow is: EHR launch URL → authorization redirect → authorization response at `index.html` → SDK token handling → authorized FHIR requests using the patient context.
 
-## FHIR requests and how records relate
+## FHIR resources and how the app uses them
 
-index.html gets the selected patient ID from client.patient.id. It reads the Patient resource with client.patient.read(), then searches each resource type using that same patient context:
+In `index.html`, `client.patient.id` supplies the selected patient ID. The app reads that patient with `client.patient.read()` and searches the same patient’s records:
 
-- Condition?patient={patientId}
-- Observation?patient={patientId}
-- Immunization?patient={patientId}
-- Procedure?subject=Patient/{patientId}
-- Encounter?patient={patientId}
+| FHIR resource | Request in the app | How PreventCare uses it |
+| --- | --- | --- |
+| Patient | `client.patient.read()` | Name, age from birth date, recorded gender, and deceased flag when explicitly present. |
+| Condition | `Condition?patient={patientId}` | Recorded diagnoses and context; for example, whether hypertension or colorectal-risk terms are present. |
+| Observation | `Observation?patient={patientId}&_sort=-date` | Abnormal-coded results, blood pressure, BMI, and possible screening-related labs. |
+| Immunization | `Immunization?patient={patientId}` | Vaccine history and the limited Shingrix prompt for adults 50 and older. |
+| Procedure | `Procedure?subject=Patient/{patientId}` | Possible completed screening procedures and their dates/statuses. |
+| Encounter | `Encounter?patient={patientId}` | Additional screening-history context; an encounter alone is not treated as proof of a completed screening test. |
 
-Each response is a FHIR search Bundle; the app reads its entry[].resource values to build the patient context and review cards. Requests ask for up to 100 records per type.
+FHIR search responses are Bundles. The app extracts `entry[].resource` records, sorts dated items newest first, and uses them in the corresponding cards. Searches request up to 100 records per resource type; the app does not currently fetch later result pages.
 
-Examples of processing in index.html:
+## How the app presents records and handles missing information
 
-- isAbnormal() looks for coded high, low, abnormal, or critical interpretation values. Matching results are shown on separate lines; the prompt does not infer a follow-up order or due date.
-- Numeric lab values are formatted to two decimal places for display. Expanded result details show the original FHIR values.
-- The blood-pressure prompt lists paired readings with adult AHA/ACC ranges and a latest-reading summary. Each label describes an individual reading, not a patient diagnosis; the app does not average readings across dates or know the measurement setting.
-- The colorectal screening prompt uses age, matching completed records, and a limited set of recognized test intervals (colonoscopy, FIT/FOBT, stool DNA-FIT, sigmoidoscopy, and CT colonography). It says “potentially due” when a recognized interval has elapsed and asks the clinician to verify history, results, risk, and follow-up.
-- The breast-screening prompt appears by age 40–74 and uses mammography history with a 2-year interval cue. It asks the clinician to confirm eligibility, anatomy, prior surgery, risk, and whether the record was screening or diagnostic.
-- The diabetes screening prompt appears at ages 35–70. It checks recorded BMI against the USPSTF overweight threshold and reviews available A1C/glucose history; missing BMI or condition data prompts chart review. A matching glucose/A1C record within 3 years is only a timing cue; the clinician must review the result and indication.
-- For adults aged 50 or older, the immunization card can show a potentially due recombinant zoster vaccine (Shingrix) prompt if no matching completed record is found. It asks the clinician to confirm outside records and history; it does not say the patient is unvaccinated or that a dose is definitely due.
-- The app-suggested next step (for example, review chart or ask patient) is generated by the app. The clinician records only whether the item was reviewed or deferred.
+- Observation values are shown to two decimal places where numeric; the exact source values remain available in expanded result details.
+- Blood pressure components are categorized only when a complete systolic/diastolic pair and supported mm Hg units are available. Each range is a review cue for an individual reading, not a diagnosis; the app does not average readings across dates or know the measurement setting.
+- Colorectal screening prompts use age and a limited set of recognizable completed test names and intervals. Ages 76–85 receive an individualized review prompt.
+- Mammography prompts appear for ages 40–74. The clinician must confirm anatomy, eligibility, prior surgery, risk, results, and whether a record was screening or diagnostic.
+- Diabetes screening prompts appear for ages 35–70 and consider a recorded BMI and A1C/glucose history. Missing BMI or condition data prompts chart review. A matching test within three years is only a timing cue; the clinician must review the result and indication.
+- A missing or unavailable record is not treated as “not done.” If a search fails, the app shows partial data or an incomplete-history prompt. Recognized abnormal or positive results are presented for follow-up review, not as diagnoses or orders.
+- The Shingrix card is a limited history prompt for adults 50 and older. No matching record means “confirm history,” not “unvaccinated” or definitively due.
 
-The app links to the USPSTF recommendation list, blood-pressure guidance, colorectal guidance, breast-screening guidance, and diabetes-screening guidance, plus the AHA/ACC blood-pressure categories and CDC adult immunization schedule. Clinicians should check the linked sources and the complete chart.
+## Visit note, privacy, and responsible development
 
-## Visit-note workflow
+Review choices and note details remain in the browser page. The note builder creates one editable draft for the clinician to review and copy. PreventCare does **not** create or update a FHIR note, write review statuses to the chart, or send messages to a provider’s office.
 
-Review statuses and note details are held in the browser page. Build / refresh note assembles the status groups and optional deferral details into one editable text area. Copy note copies the draft for clinician review. The app does not create or update a FHIR note, and does not write review statuses back to the EHR. Refreshing or closing the page may discard the draft and selections.
-
-## Synthetic data and privacy
-
-The app is intended to use synthetic data from the SMART Health IT sandbox. Use synthetic patients for the project demo.
-
-The repository contains a public client ID, not a password or client secret. OAuth access tokens are handled at runtime by fhirclient in the browser; do not paste tokens, authorization codes, passwords, or real patient data into source files, commits, screenshots, or submitted materials.
+The app is intended for synthetic patient data from the SMART Health IT sandbox. The repository contains the sandbox’s public client ID, not a password or client secret. Access tokens and authorization codes are handled at runtime by fhirclient in the browser; do not paste tokens, authorization codes, passwords, real patient data, or secrets into source files, commits, screenshots, or submitted materials.
 
 ## Limitations
 
-- The current review prompts are a prototype, not a complete or validated guideline engine.
-- The app relies on the data and permissions returned by the sandbox. An absent or inaccessible resource does not establish that the care was not provided.
-- Screening history matching is limited by coded data and display-text keywords; coded records without matching displays may not be recognized.
-- The abnormal-result prompt depends on interpretation coding. It does not diagnose, determine urgency, or infer a follow-up plan.
-- The only vaccine-specific prompt is a limited age-based Shingrix history check for adults 50 and older. It relies on displayed vaccine names and cannot recognize every coded record.
-- Screening rules are limited to a few common age- and history-based examples. The app does not cover all recommended services, calculate individual risk, reliably identify anatomy or eligibility, distinguish all screening tests from diagnostic tests, or account for symptoms, contraindications, family history, or care outside this chart.
-- The app requests at most 100 records per resource type and does not currently follow additional search pages.
-- Review choices and the note are not persisted to the server or patient chart.
+- The screening prompts cover a few common examples, not every recommended screening or a complete validated guideline engine.
+- Eligibility depends on factors the app may not have, including anatomy, family history, symptoms, risk, prior surgery, pregnancy, outside records, and diagnostic versus screening intent.
+- Matching relies partly on codes and display-text keywords; some records may not be recognized. The app does not reliably interpret every abnormal result or follow-up plan.
+- The app does not write to the EHR. Clinicians must verify the chart and manually enter any note they choose to use.
+- Query results are limited to the first 100 resources returned per type.
+- Review choices and note drafts are not persisted to a server or patient chart.
 
 ## Kill the Clipboard
 
-Not applicable. PreventCare is a clinician-facing review workflow and does not create a patient sharing link, QR code, or patient summary for transfer.
+Not applicable. PreventCare is clinician-facing and does not create a patient sharing link, QR code, or patient summary for transfer.
 
-## Files
+## Recording guide
 
-| File | Purpose |
-| --- | --- |
-| index.html | Clinician review interface, SMART callback, FHIR reads, review statuses, and editable note draft. |
-| launch.html | Provider EHR launch and FHIR.oauth2.authorize() call. |
-| health.html | Static hosting smoke check. |
-| .nojekyll | Tells GitHub Pages to serve the files as-is. |
-| README.md | Project purpose, workflow, resource mapping, and limitations. |
+See [DEMO_GUIDE.md](DEMO_GUIDE.md) for a suggested walkthrough aligned to the assignment criteria, including what to show in the actual code.
