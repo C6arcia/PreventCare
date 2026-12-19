@@ -154,6 +154,7 @@
       bloodPressureCategories: "https://professional.heart.org/en/science-news/2025-high-blood-pressure-guideline/top-things-to-know",
       colorectal: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening",
       breastScreening: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/breast-cancer-screening",
+      diabetesScreening: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/screening-for-prediabetes-and-type-2-diabetes",
       shingles: "https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-notes.html",
       vaccineSchedule: "https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-age.html"
     };
@@ -347,6 +348,44 @@
           sourceLabel: "USPSTF · Colorectal Cancer: Screening",
           sourceUrl: sources.colorectal
         });
+      }
+
+      var diabetesCondition = activeConditions().some(function (condition) {
+        return /diabetes|prediabetes/i.test(resourceText(condition));
+      });
+      if (age >= 35 && age <= 70 && !diabetesCondition) {
+        var bmiObservation = latestBodyMassIndex();
+        if (!bmiObservation || Number(bmiObservation.valueQuantity.value) >= 25) {
+          var glucoseMatches = findScreeningEvidence(/a1c|hemoglobin a1c|glycated hemoglobin|fasting glucose|plasma glucose|glucose tolerance/i);
+          var diabetesReview = screeningReviewState(glucoseMatches, false, function () { return 36; });
+          var bmiSummary = bmiObservation
+            ? "Latest recorded BMI: " + Number(bmiObservation.valueQuantity.value).toFixed(2) + " on " + dateText(observationDate(bmiObservation)) + ". "
+            : "BMI was not available, so the app cannot confirm the overweight/obesity criterion. ";
+          output.push({
+            id: "diabetes-screening",
+            className: "review-card",
+            icon: "🩸",
+            title: "Prediabetes and diabetes screening",
+            tag: bmiObservation ? diabetesReview.tag : "Confirm BMI · eligibility",
+            suggestion: bmiObservation ? diabetesReview.suggestion : "Review BMI and screening history",
+            summary: bmiSummary + (bmiObservation
+              ? diabetesReview.summary
+              : "For adults ages 35–70, USPSTF screening applies when overweight or obesity is present. Confirm BMI and prior screening before deciding."),
+            records: glucoseMatches.slice(0, 8).map(function (item) {
+              return {
+                date: dateText(item.date) || "Date not recorded",
+                sortDate: item.date,
+                status: item.status || "status not recorded",
+                value: item.label || "Glucose screening record",
+                type: item.type || "FHIR record",
+                flag: item.needsFollowUp ? "Result may need follow-up" : ""
+              };
+            }),
+            why: "USPSTF recommends screening nonpregnant adults ages 35–70 who have overweight or obesity. A normal glucose test every 3 years may be reasonable, but interval depends on risk and results. This app cannot infer symptoms, pregnancy, BMI when absent, or whether a test was ordered for screening versus monitoring.",
+            sourceLabel: "USPSTF · Prediabetes and Type 2 Diabetes Screening",
+            sourceUrl: sources.diabetesScreening
+          });
+        }
       }
 
       if (age >= 40 && age <= 74) {
@@ -903,6 +942,17 @@
         return ["H", "L", "HH", "LL", "A", "AA", "CR", "CL"].indexOf(value) >= 0 ||
           /abnormal|high|low|critical/.test(value);
       });
+    }
+
+    function latestBodyMassIndex() {
+      return records.Observation.filter(function (item) {
+        return hasCode(item.code, "39156-5") ||
+          /body mass index|\bbmi\b/i.test(conceptText(item.code));
+      }).filter(function (item) {
+        return item.valueQuantity && item.valueQuantity.value != null && Number.isFinite(Number(item.valueQuantity.value));
+      }).sort(function (a, b) {
+        return dateValue(b) - dateValue(a);
+      })[0] || null;
     }
 
     function isBloodPressure(item) {
