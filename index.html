@@ -323,8 +323,17 @@
           title: "Colorectal screening history",
           suggestion: screeningMatches.length ? "Review chart" : "Review chart, then ask patient",
           summary: screeningMatches.length
-            ? screeningMatches.slice(0, 3).map(function (item) { return item.label + dateSuffix(item.date); }).join(" · ")
+            ? screeningMatches.length + " related record" + (screeningMatches.length === 1 ? "" : "s") + " found. Review the newest items below."
             : "No matching record was found in the records reviewed. It may be recorded elsewhere; this doesn’t mean screening was missed.",
+          records: screeningMatches.slice(0, 8).map(function (item) {
+            return {
+              date: dateText(item.date) || "Date not recorded",
+              sortDate: item.date,
+              status: item.status || "status not recorded",
+              value: item.label || "Screening record",
+              type: item.type || "FHIR record"
+            };
+          }),
           why: (age <= 75
             ? "Age-based review prompt for adults 45–75."
             : "For ages 76–85, screening decisions are individualized.")
@@ -749,13 +758,28 @@
     function findScreeningEvidence(pattern) {
       var items = []
         .concat(records.Procedure.map(function (item) {
-          return { label: conceptText(item.code) || "Procedure", date: item.performedDateTime || item.performedPeriod && item.performedPeriod.start };
+          return {
+            label: conceptText(item.code) || "Procedure",
+            date: item.performedDateTime || item.performedPeriod && item.performedPeriod.start,
+            status: item.status,
+            type: "Procedure"
+          };
         }))
         .concat(records.Observation.map(function (item) {
-          return { label: conceptText(item.code) || "Observation", date: observationDate(item) };
+          return {
+            label: conceptText(item.code) || "Observation",
+            date: observationDate(item),
+            status: item.status,
+            type: "Observation"
+          };
         }))
         .concat(records.Encounter.map(function (item) {
-          return { label: conceptText(item.type && item.type[0]) || item.class && item.class.display || "Encounter", date: item.period && (item.period.start || item.period.end) };
+          return {
+            label: conceptText(item.type && item.type[0]) || item.class && item.class.display || "Encounter",
+            date: item.period && (item.period.start || item.period.end),
+            status: item.status,
+            type: "Encounter"
+          };
         }));
       return items.filter(function (item) { return pattern.test(item.label); });
     }
