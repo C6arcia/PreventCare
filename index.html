@@ -95,6 +95,8 @@
     }
       .record-list { margin: .35rem 0 .2rem; padding-left: 1.25rem; }
     .record-list li + li { margin-top: .2rem; }
+      .evidence-list { margin-top: .35rem; }
+    .evidence-line { margin: .2rem 0; white-space: pre-line; }
   </style>
 </head>
 <body>
@@ -448,9 +450,14 @@
             article.appendChild(recordList);
           }
           if (card.evidence && card.evidence.length) {
-            var evidence = document.createElement("p");
-            evidence.className = "small";
-            evidence.textContent = card.evidence.join(" · ");
+            var evidence = document.createElement("div");
+            evidence.className = "small evidence-list";
+            card.evidence.forEach(function (line) {
+              var evidenceLine = document.createElement("p");
+              evidenceLine.className = "evidence-line";
+              evidenceLine.textContent = line;
+              evidence.appendChild(evidenceLine);
+            });
             article.appendChild(evidence);
           }
           var details = document.createElement("details");
@@ -714,7 +721,7 @@
         return item.component.map(function (part) {
           var value = part.valueQuantity ? quantityText(part.valueQuantity, isLabObservation(item), original) : "";
           return (conceptText(part.code) + (value ? ": " + value : "")).trim();
-        }).filter(Boolean).join("; ");
+        }).filter(Boolean).join("\n");
       }
       return "";
     }
