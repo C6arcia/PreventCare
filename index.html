@@ -153,6 +153,8 @@
       bloodPressure: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/hypertension-in-adults-screening",
       bloodPressureCategories: "https://professional.heart.org/en/science-news/2025-high-blood-pressure-guideline/top-things-to-know",
       colorectal: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening",
+      breastScreening: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/breast-cancer-screening",
+      diabetesScreening: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/screening-for-prediabetes-and-type-2-diabetes",
       shingles: "https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-notes.html",
       vaccineSchedule: "https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-age.html"
     };
@@ -260,6 +262,9 @@
 
       var age = patientInfo ? ageFromBirthDate(patientInfo.birthDate) : null;
       var conditionUnavailable = queryErrors.indexOf("Condition") >= 0;
+      var screeningRecordsUnavailable = ["Procedure", "Observation", "Encounter"].some(function (resourceType) {
+        return queryErrors.indexOf(resourceType) >= 0;
+      });
       var hypertension = activeConditions().some(function (condition) {
         return /hypertension|high blood pressure/i.test(resourceText(condition));
       });
@@ -316,15 +321,20 @@
           return /colorectal|colon cancer|adenomatous polyp|inflammatory bowel|lynch|familial adenomatous/i.test(resourceText(condition));
         });
         var screeningMatches = findScreeningEvidence(/colorectal|colonoscop|sigmoidoscop|fecal|stool dna|fit test|occult blood|colon cancer screen/i);
+        var colorectalReview = screeningReviewState(
+          screeningMatches,
+          age >= 76,
+          colorectalIntervalMonths,
+          screeningRecordsUnavailable
+        );
         output.push({
           id: "colorectal",
           className: "review-card",
           icon: "🔎",
           title: "Colorectal screening history",
-          suggestion: screeningMatches.length ? "Review chart" : "Review chart, then ask patient",
-          summary: screeningMatches.length
-            ? screeningMatches.length + " related record" + (screeningMatches.length === 1 ? "" : "s") + " found. Review the newest items below."
-            : "No matching record was found in the records reviewed. It may be recorded elsewhere; this doesn’t mean screening was missed.",
+          tag: colorectalReview.tag,
+          suggestion: colorectalReview.suggestion,
+          summary: colorectalReview.summary,
           records: screeningMatches.slice(0, 8).map(function (item) {
             return {
               date: dateText(item.date) || "Date not recorded",
@@ -335,12 +345,92 @@
             };
           }),
           why: (age <= 75
-            ? "Age-based review prompt for adults 45–75."
-            : "For ages 76–85, screening decisions are individualized.")
-            + " Confirm symptoms, risk, prior screening, and patient preference. "
-            + (colorectalContext ? "A related history term was found and needs clinician review." : "The app cannot confirm average risk from this record alone."),
+            ? "USPSTF recommends screening adults ages 45–75."
+            : "For ages 76–85, the decision is selective and should consider health, prior screening, and patient preference.")
+            + " The app estimates timing only when it can recognize a completed test type and date; confirm risk, outside records, findings, and any follow-up. "
+            + (colorectalContext ? "A related history term was found and needs clinician review." : "The app cannot confirm average risk from this chart alone."),
           sourceLabel: "USPSTF · Colorectal Cancer: Screening",
           sourceUrl: sources.colorectal
+        });
+      }
+
+      var diabetesCondition = activeConditions().some(function (condition) {
+        return /diabetes|prediabetes/i.test(resourceText(condition));
+      });
+      if (age >= 35 && age <= 70 && !diabetesCondition) {
+        var bmiObservation = latestBodyMassIndex();
+        var bmiValue = bmiObservation ? Number(bmiObservation.valueQuantity.value) : null;
+        var bmiOverweight = bmiValue != null && bmiValue >= 25;
+        var glucoseMatches = findScreeningEvidence(/a1c|hemoglobin a1c|glycated hemoglobin|fasting glucose|plasma glucose|glucose tolerance/i);
+        var diabetesReview = screeningReviewState(glucoseMatches, false, function () { return 36; }, screeningRecordsUnavailable);
+        var conditionHistoryUnavailable = queryErrors.indexOf("Condition") >= 0;
+        var bmiSummary = bmiObservation
+          ? "Latest recorded BMI: " + bmiValue.toFixed(2) + " on " + (dateText(observationDate(bmiObservation)) || "date not recorded") + ". "
+          : "BMI was not available, so the app cannot confirm the overweight/obesity criterion. ";
+        var diabetesEligibilitySummary = !bmiObservation
+          ? "For adults ages 35–70, USPSTF screening applies when overweight or obesity is present. Confirm BMI and prior screening before deciding."
+          : bmiOverweight
+            ? diabetesReview.summary
+            : "The recorded BMI is below 25; the app does not identify the USPSTF age/BMI criterion from this record. Confirm current BMI and any other risk factors.";
+        output.push({
+          id: "diabetes-screening",
+          className: "review-card",
+          icon: "🩸",
+          title: "Prediabetes and diabetes screening",
+          tag: conditionHistoryUnavailable ? "Confirm diagnosis history" :
+            !bmiObservation ? "Confirm BMI · eligibility" :
+            bmiOverweight ? diabetesReview.tag : "Review BMI and risk",
+          suggestion: conditionHistoryUnavailable ? "Check chart for known diabetes" :
+            !bmiObservation || !bmiOverweight ? "Confirm BMI and eligibility" : diabetesReview.suggestion,
+          summary: bmiSummary +
+            (conditionHistoryUnavailable ? "Condition history could not be loaded; verify whether diabetes is already diagnosed. " : "") +
+            diabetesEligibilitySummary,
+            records: glucoseMatches.slice(0, 8).map(function (item) {
+              return {
+                date: dateText(item.date) || "Date not recorded",
+                sortDate: item.date,
+                status: item.status || "status not recorded",
+                value: item.label || "Glucose screening record",
+                type: item.type || "FHIR record",
+                flag: item.needsFollowUp ? "Result may need follow-up" : ""
+              };
+            }),
+            why: "USPSTF recommends screening nonpregnant adults ages 35–70 who have overweight or obesity. A normal glucose test every 3 years may be reasonable, but interval depends on risk and results. This app cannot infer symptoms, pregnancy, BMI when absent, or whether a test was ordered for screening versus monitoring.",
+            sourceLabel: "USPSTF · Prediabetes and Type 2 Diabetes Screening",
+            sourceUrl: sources.diabetesScreening
+          });
+        }
+      }
+
+      if (age >= 40 && age <= 74) {
+        var breastMatches = findScreeningEvidence(/mammograph|breast cancer screen/i);
+        var breastReview = screeningReviewState(breastMatches, false, function () { return 24; }, screeningRecordsUnavailable);
+        output.push({
+          id: "breast-screening",
+          className: "review-card",
+          icon: "🎗️",
+          title: "Breast screening eligibility",
+          tag: screeningRecordsUnavailable ? breastReview.tag :
+            breastMatches.length ? breastReview.tag : "Confirm eligibility · history",
+          suggestion: screeningRecordsUnavailable ? breastReview.suggestion :
+            breastMatches.length ? breastReview.suggestion : "Confirm anatomy, eligibility, and history",
+          summary: screeningRecordsUnavailable
+            ? breastReview.summary
+            : breastMatches.length
+              ? breastReview.summary + " Confirm the record was screening rather than diagnostic."
+              : "Age is within the 40–74 screening range. Confirm eligibility, prior screening outside this chart, and risk before deciding.",
+          records: breastMatches.slice(0, 8).map(function (item) {
+            return {
+              date: dateText(item.date) || "Date not recorded",
+              sortDate: item.date,
+              status: item.status || "status not recorded",
+              value: item.label || "Mammography record",
+              type: item.type || "FHIR record"
+            };
+          }),
+          why: "USPSTF recommends biennial mammography for women ages 40–74. This app cannot determine breast anatomy, prior surgery, elevated risk, or whether a recorded mammogram was screening or diagnostic; confirm eligibility and results with the patient and chart.",
+          sourceLabel: "USPSTF · Breast Cancer: Screening",
+          sourceUrl: sources.breastScreening
         });
       }
 
@@ -766,11 +856,13 @@
           };
         }))
         .concat(records.Observation.map(function (item) {
+          var resultText = String(item.valueString || "") + " " + conceptText(item.valueCodeableConcept || {});
           return {
             label: conceptText(item.code) || "Observation",
             date: observationDate(item),
             status: item.status,
-            type: "Observation"
+            type: "Observation",
+            needsFollowUp: isAbnormal(item) || /positive|abnormal|detected|inconclusive|unsatisfactory|reactive/i.test(resultText)
           };
         }))
         .concat(records.Encounter.map(function (item) {
@@ -782,6 +874,86 @@
           };
         }));
       return items.filter(function (item) { return pattern.test(item.label); });
+    }
+
+    function colorectalIntervalMonths(item) {
+      var label = String(item.label || "").toLowerCase();
+      if (/colonoscopy/.test(label)) return 120;
+      if (/stool.?dna|cologuard/.test(label)) return 36;
+      if (/\bfit\b|fecal immunochemical|fecal occult|occult blood|guaiac|gfobt/.test(label)) return 12;
+      if (/sigmoidoscop|ct colonograph/.test(label)) return 60;
+      return null;
+    }
+
+    function screeningReviewState(matches, selective, intervalForItem, recordsUnavailable) {
+      if (recordsUnavailable) {
+        return {
+          tag: "Records incomplete · review chart",
+          suggestion: "Check chart manually",
+          summary: matches.length
+            ? "Some screening records could not be loaded. Returned matching records are shown; verify the full history in the chart."
+            : "Screening records could not be fully loaded. Check the chart; missing results here do not mean screening was missed."
+        };
+      }
+      if (!matches.length) {
+        return {
+          tag: selective ? "Selective review · confirm history" : "Potentially due · confirm history",
+          suggestion: selective ? "Review health, prior screening, preference" : "Check chart and ask patient",
+          summary: selective
+            ? "No matching screening record was found here. For ages 76–85, decide individually using health, outside records, and patient preference."
+            : "No matching screening record was found here. It may be recorded elsewhere; confirm before deciding."
+        };
+      }
+      var completed = matches.filter(function (item) {
+        return item.type !== "Encounter" &&
+          /^(completed|final|amended|corrected|finished)$/i.test(String(item.status || "").trim());
+      }).sort(function (a, b) {
+        return (Date.parse(b.date || "") || 0) - (Date.parse(a.date || "") || 0);
+      });
+      if (!completed.length) {
+        return {
+          tag: "History needs review",
+          suggestion: "Verify status and date",
+          summary: matches.length + " matching record" + (matches.length === 1 ? "" : "s") + " found, but none can be confirmed as completed."
+        };
+      }
+      if (completed.some(function (item) { return item.needsFollowUp; })) {
+        return {
+          tag: "Result needs follow-up review",
+          suggestion: "Review result and follow-up",
+          summary: "A matching result may be positive, abnormal, or unsatisfactory. Review the result and follow-up before relying on a routine screening interval."
+        };
+      }
+      var latest = completed[0];
+      var interval = intervalForItem(latest);
+      var date = dateText(latest.date);
+      var ageMonths = latest.date ? monthsBetween(new Date(latest.date), new Date()) : null;
+      if (selective) {
+        return {
+          tag: "Individualize review",
+          suggestion: "Review health and patient preference",
+          summary: "Most recent completed record: " + (date || "date not recorded") + ". For ages 76–85, consider prior screening, overall health, and patient preference."
+        };
+      }
+      if (interval && ageMonths != null && ageMonths >= 0 && ageMonths <= interval) {
+        return {
+          tag: "Record within typical interval",
+          suggestion: "Review result and next due date",
+          summary: "Most recent completed record: " + date + ". It falls within the usual interval for this test; verify findings and the next due date."
+        };
+      }
+      if (interval && ageMonths != null && ageMonths > interval) {
+        return {
+          tag: "Potentially due · confirm history",
+          suggestion: "Review result and confirm outside records",
+          summary: "Most recent completed record: " + date + ". It is older than the usual interval for this test, so screening may be due; confirm test type and outside records."
+        };
+      }
+      return {
+        tag: "History found · timing unclear",
+        suggestion: "Review test type and next due date",
+        summary: "Most recent completed record: " + (date || "date not recorded") + ". The app could not determine a reliable interval for this test type."
+      };
     }
 
     function isAbnormal(item) {
@@ -797,6 +969,17 @@
         return ["H", "L", "HH", "LL", "A", "AA", "CR", "CL"].indexOf(value) >= 0 ||
           /abnormal|high|low|critical/.test(value);
       });
+    }
+
+    function latestBodyMassIndex() {
+      return records.Observation.filter(function (item) {
+        return hasCode(item.code, "39156-5") ||
+          /body mass index|\bbmi\b/i.test(conceptText(item.code));
+      }).filter(function (item) {
+        return item.valueQuantity && item.valueQuantity.value != null && Number.isFinite(Number(item.valueQuantity.value));
+      }).sort(function (a, b) {
+        return dateValue(b) - dateValue(a);
+      })[0] || null;
     }
 
     function isBloodPressure(item) {
