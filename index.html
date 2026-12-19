@@ -93,6 +93,8 @@
       .result-table td::before { content: attr(data-label); color: var(--muted); font-size: .75rem; font-weight: 650; text-align: left; }
       .defer-fields { grid-template-columns: 1fr; }
     }
+      .record-list { margin: .35rem 0 .2rem; padding-left: 1.25rem; }
+    .record-list li + li { margin-top: .2rem; }
   </style>
 </head>
 <body>
@@ -369,13 +371,19 @@
         base.tag = "History review";
         base.suggestion = recordsFound.length ? "Review chart" : "Ask patient; check other records";
         base.summary = recordsFound.length
-          ? recordsFound.slice(0, 4).map(function (item) { return conceptText(item.vaccineCode) + dateSuffix(immunizationDate(item)); }).join(" · ")
+          ? recordsFound.length + " completed immunization record" + (recordsFound.length === 1 ? "" : "s") + " found. Review the individual entries below."
           : "No immunization record was found here. It may be recorded elsewhere; confirm before deciding.";
         base.why = age == null
           ? "Age was not available, so the app cannot select an age-based example."
           : "This is a history-review prompt. The prototype does not determine which other adult vaccines are due.";
         base.evidence = ["Immunization records returned: " + records.Immunization.length + "."];
       }
+      base.lines = records.Immunization.slice(0, 8).map(function (item) {
+        var name = conceptText(item.vaccineCode) || "Vaccine name not recorded";
+        var status = item.status ? item.status.replace(/-/g, " ") : "status not recorded";
+        var date = dateText(immunizationDate(item)) || "date not recorded";
+        return name + " · " + status + " · " + date;
+      });
       return base;
     }
 
@@ -429,6 +437,16 @@
           summaryText.className = "subline";
           summaryText.textContent = card.summary;
           article.appendChild(summaryText);
+          if (card.lines && card.lines.length) {
+            var recordList = document.createElement("ul");
+            recordList.className = "record-list";
+            card.lines.forEach(function (line) {
+              var recordItem = document.createElement("li");
+              recordItem.textContent = line;
+              recordList.appendChild(recordItem);
+            });
+            article.appendChild(recordList);
+          }
           if (card.evidence && card.evidence.length) {
             var evidence = document.createElement("p");
             evidence.className = "small";
@@ -703,7 +721,7 @@
 
     function quantityText(quantity, labValue, original) {
       var value = Number(quantity.value);
-      var display = labValue && !original && Number.isFinite(value) ? value.toFixed(2) : String(quantity.value);
+      var display = !original && Number.isFinite(value) ? value.toFixed(2) : String(quantity.value);
       return display + (quantity.unit ? " " + quantity.unit : "");
     }
 
