@@ -324,7 +324,8 @@
         var colorectalReview = screeningReviewState(
           screeningMatches,
           age >= 76,
-          colorectalIntervalMonths
+          colorectalIntervalMonths,
+          screeningRecordsUnavailable
         );
         output.push({
           id: "colorectal",
