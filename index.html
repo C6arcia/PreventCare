@@ -267,7 +267,7 @@
         var pressures = records.Observation.filter(isBloodPressure).sort(function (a, b) {
           return dateValue(b) - dateValue(a);
         });
-        var pressureRecords = pressures.slice(0, 8).map(function (item) {
+        var pressureRecords = pressures.map(function (item) {
           var parts = bloodPressureParts(item);
           var range = parts ? bloodPressureCategory(parts.systolic, parts.diastolic) : "";
           return {
@@ -299,11 +299,11 @@
           tag: outsideNormal.length ? "Readings outside normal range" : (pressures.length ? "Readings found" : "Needs confirmation"),
           suggestion: pressures.length ? "Review trend and measurement context" : "Review chart, then ask patient",
           summary: pressureSummary,
-          records: pressureRecords,
+          records: pressureRecords.slice(0, 8),
           why: (conditionUnavailable
             ? "Condition history was unavailable, so the app could not check whether hypertension is already recorded. "
             : "No hypertension diagnosis was matched in the available Condition records. ") +
-            "Each range uses adult AHA/ACC categories for a single paired reading. It is not a diagnosis; readings vary, and the app does not average across dates or know the measurement setting. Review the chart and confirm elevated office readings with out-of-office measurements when clinically appropriate.",
+            "Each range uses adult AHA/ACC categories for a single paired reading: normal (<120 and <80), elevated (120–129 and <80), Stage 1 (130–139 or 80–89), or Stage 2 (≥140 or ≥90 mm Hg); when the two values fall into different categories, the higher category is shown. This is not a diagnosis; readings vary, and the app does not average across dates or know the measurement setting. Review the chart and confirm elevated office readings with out-of-office measurements when clinically appropriate.",
           sourceLabel: "AHA/ACC · 2025 Blood Pressure Categories",
           sourceUrl: sources.bloodPressureCategories,
           additionalSourceLabel: "USPSTF · Hypertension screening and confirmation",
