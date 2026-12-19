@@ -151,6 +151,7 @@
   <script>
     var sources = {
       bloodPressure: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/hypertension-in-adults-screening",
+      bloodPressureCategories: "https://professional.heart.org/en/science-news/2025-high-blood-pressure-guideline/top-things-to-know",
       colorectal: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening",
       shingles: "https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-notes.html",
       vaccineSchedule: "https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-age.html"
@@ -266,30 +267,47 @@
         var pressures = records.Observation.filter(isBloodPressure).sort(function (a, b) {
           return dateValue(b) - dateValue(a);
         });
+        var pressureRecords = pressures.map(function (item) {
+          var parts = bloodPressureParts(item);
+          var range = parts ? bloodPressureCategory(parts.systolic, parts.diastolic) : "";
+          return {
+            date: dateText(observationDate(item)) || "Date not recorded",
+            sortDate: observationDate(item),
+            status: item.status || "status not recorded",
+            value: observationValue(item, false) || "Value not recorded",
+            type: conceptText(item.code) || "Blood pressure",
+            range: range || "Unavailable — complete systolic/diastolic pair needed",
+            category: range,
+            flag: interpretationText(item)
+          };
+        });
+        var completePressureRecords = pressureRecords.filter(function (item) { return !!item.category; });
+        var outsideNormal = completePressureRecords.filter(function (item) { return item.category !== "Normal range"; });
+        var latestPressure = pressureRecords[0];
+        var pressureSummary = pressures.length
+          ? pressures.length + " blood pressure reading" + (pressures.length === 1 ? "" : "s") + " found. " +
+            outsideNormal.length + " of " + completePressureRecords.length +
+            " complete readings fall outside the normal range. " +
+            (latestPressure ? "Latest: " + latestPressure.date + " — " + (latestPressure.category || "range unavailable") + ". " : "") +
+            "Review the trend and measurement context."
+          : "No blood pressure result was found in the records reviewed. It may be elsewhere; confirm before deciding.";
         output.push({
           id: "blood-pressure",
           className: "review-card",
           icon: "🩺",
-          title: "Blood pressure screening",
-          suggestion: conditionUnavailable || !pressures.length ? "Review chart, then ask patient" : "Review chart",
-          summary: pressures.length
-            ? "A blood pressure result is recorded. Check its context and the full chart."
-            : "No blood pressure result was found in the records reviewed. It may be elsewhere; confirm before deciding.",
-          records: pressures.slice(0, 8).map(function (item) {
-            return {
-              date: dateText(observationDate(item)) || "Date not recorded",
-              sortDate: observationDate(item),
-              status: item.status || "status not recorded",
-              value: observationValue(item, false) || "Value not recorded",
-              type: conceptText(item.code) || "Blood pressure",
-              flag: interpretationText(item)
-            };
-          }),
-          why: conditionUnavailable
-            ? "Condition history was unavailable, so the app could not check whether hypertension is already recorded."
-            : "The patient is an adult and the available Condition records do not list hypertension. Confirm history and other chart information; the app does not determine screening intervals or eligibility from a partial chart.",
-          sourceLabel: "USPSTF · Hypertension in Adults: Screening",
-          sourceUrl: sources.bloodPressure
+          title: "Blood pressure history",
+          tag: outsideNormal.length ? "Readings outside normal range" : (pressures.length ? "Readings found" : "Needs confirmation"),
+          suggestion: pressures.length ? "Review trend and measurement context" : "Review chart, then ask patient",
+          summary: pressureSummary,
+          records: pressureRecords.slice(0, 8),
+          why: (conditionUnavailable
+            ? "Condition history was unavailable, so the app could not check whether hypertension is already recorded. "
+            : "No hypertension diagnosis was matched in the available Condition records. ") +
+            "Each range uses adult AHA/ACC categories for a single paired reading: normal (<120 and <80), elevated (120–129 and <80), Stage 1 (130–139 or 80–89), or Stage 2 (≥140 or ≥90 mm Hg); when the two values fall into different categories, the higher category is shown. This is not a diagnosis; readings vary, and the app does not average across dates or know the measurement setting. Review the chart and confirm elevated office readings with out-of-office measurements when clinically appropriate.",
+          sourceLabel: "AHA/ACC · 2025 Blood Pressure Categories",
+          sourceUrl: sources.bloodPressureCategories,
+          additionalSourceLabel: "USPSTF · Hypertension screening and confirmation",
+          additionalSourceUrl: sources.bloodPressure
         });
       }
 
@@ -510,6 +528,15 @@
             source.appendChild(document.createTextNode(card.sourceLabel || "FHIR record"));
           }
           details.appendChild(source);
+          if (card.additionalSourceUrl) {
+            source.appendChild(document.createTextNode(" · "));
+            var additionalLink = document.createElement("a");
+            additionalLink.href = card.additionalSourceUrl;
+            additionalLink.target = "_blank";
+            additionalLink.rel = "noopener";
+            additionalLink.textContent = card.additionalSourceLabel || "Additional guideline source";
+            source.appendChild(additionalLink);
+          }
           article.appendChild(details);
         }
 
@@ -535,6 +562,7 @@
           record.status,
           record.value,
           record.type,
+          record.range ? "Range: " + record.range : "",
           record.flag ? "Flag: " + record.flag : ""
         ].filter(Boolean).forEach(function (field) {
           item.appendChild(document.createTextNode(" | " + field));
@@ -752,6 +780,34 @@
         (item.component || []).some(function (component) {
           return hasCode(component.code, "8480-6") || hasCode(component.code, "8462-4");
         });
+    }
+
+    function bloodPressureParts(item) {
+      function valueFor(code) {
+        var component = (item.component || []).filter(function (part) {
+          return hasCode(part.code, code);
+        })[0];
+        var quantity = component && component.valueQuantity;
+        if (!quantity && hasCode(item.code, code)) quantity = item.valueQuantity;
+        if (!quantity || quantity.value == null) return null;
+        var unitCode = String(quantity.code || "").toLowerCase();
+        var unit = String(quantity.unit || "").toLowerCase().replace(/\s/g, "");
+        if (unitCode !== "mm[hg]" && unit !== "mm[hg]" && unit !== "mmhg" && unit !== "mmhg.") return null;
+        var value = Number(quantity.value);
+        return Number.isFinite(value) ? value : null;
+      }
+      var systolic = valueFor("8480-6");
+      var diastolic = valueFor("8462-4");
+      return systolic == null || diastolic == null ? null : { systolic: systolic, diastolic: diastolic };
+    }
+
+    function bloodPressureCategory(systolic, diastolic) {
+      if (!Number.isFinite(systolic) || !Number.isFinite(diastolic)) return "";
+      if (systolic >= 140 || diastolic >= 90) return "Stage 2 range";
+      if (systolic >= 130 || diastolic >= 80) return "Stage 1 range";
+      if (systolic >= 120 && diastolic < 80) return "Elevated range";
+      if (systolic < 120 && diastolic < 80) return "Normal range";
+      return "";
     }
 
     function isLabObservation(item) {
