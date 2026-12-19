@@ -357,8 +357,8 @@
           className: "review-card",
           icon: "🎗️",
           title: "Breast screening eligibility",
-          tag: breastReview.tag,
-          suggestion: breastReview.suggestion,
+          tag: breastMatches.length ? breastReview.tag : "Confirm eligibility · history",
+          suggestion: breastMatches.length ? breastReview.suggestion : "Confirm anatomy, eligibility, and history",
           summary: breastMatches.length
             ? breastReview.summary
             : "Age is within the 40–74 screening range. Confirm eligibility, prior screening outside this chart, and risk before deciding.",
@@ -799,11 +799,13 @@
           };
         }))
         .concat(records.Observation.map(function (item) {
+          var resultText = String(item.valueString || "") + " " + conceptText(item.valueCodeableConcept || {});
           return {
             label: conceptText(item.code) || "Observation",
             date: observationDate(item),
             status: item.status,
-            type: "Observation"
+            type: "Observation",
+            needsFollowUp: isAbnormal(item) || /positive|abnormal|detected|inconclusive|unsatisfactory|reactive/i.test(resultText)
           };
         }))
         .concat(records.Encounter.map(function (item) {
@@ -820,8 +822,8 @@
     function colorectalIntervalMonths(item) {
       var label = String(item.label || "").toLowerCase();
       if (/colonoscopy/.test(label)) return 120;
-      if (/fit|fecal immunochemical|fecal occult|occult blood|g(fobt)?/.test(label)) return 12;
-      if (/stool dna|dna.fit|cologuard/.test(label)) return 36;
+      if (/stool.?dna|cologuard/.test(label)) return 36;
+      if (/\bfit\b|fecal immunochemical|fecal occult|occult blood|guaiac|gfobt/.test(label)) return 12;
       if (/sigmoidoscop|ct colonograph/.test(label)) return 60;
       return null;
     }
@@ -837,7 +839,8 @@
         };
       }
       var completed = matches.filter(function (item) {
-        return /^(completed|final|amended|corrected|finished)$/i.test(String(item.status || "").trim());
+        return item.type !== "Encounter" &&
+          /^(completed|final|amended|corrected|finished)$/i.test(String(item.status || "").trim());
       }).sort(function (a, b) {
         return (Date.parse(b.date || "") || 0) - (Date.parse(a.date || "") || 0);
       });
@@ -846,6 +849,13 @@
           tag: "History needs review",
           suggestion: "Verify status and date",
           summary: matches.length + " matching record" + (matches.length === 1 ? "" : "s") + " found, but none can be confirmed as completed."
+        };
+      }
+      if (completed.some(function (item) { return item.needsFollowUp; })) {
+        return {
+          tag: "Result needs follow-up review",
+          suggestion: "Review result and follow-up",
+          summary: "A matching result may be positive, abnormal, or unsatisfactory. Review the result and follow-up before relying on a routine screening interval."
         };
       }
       var latest = completed[0];
