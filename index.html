@@ -409,11 +409,15 @@
           className: "review-card",
           icon: "🎗️",
           title: "Breast screening eligibility",
-          tag: breastMatches.length ? breastReview.tag : "Confirm eligibility · history",
-          suggestion: breastMatches.length ? breastReview.suggestion : "Confirm anatomy, eligibility, and history",
-          summary: breastMatches.length
+          tag: screeningRecordsUnavailable ? breastReview.tag :
+            breastMatches.length ? breastReview.tag : "Confirm eligibility · history",
+          suggestion: screeningRecordsUnavailable ? breastReview.suggestion :
+            breastMatches.length ? breastReview.suggestion : "Confirm anatomy, eligibility, and history",
+          summary: screeningRecordsUnavailable
             ? breastReview.summary
-            : "Age is within the 40–74 screening range. Confirm eligibility, prior screening outside this chart, and risk before deciding.",
+            : breastMatches.length
+              ? breastReview.summary + " Confirm the record was screening rather than diagnostic."
+              : "Age is within the 40–74 screening range. Confirm eligibility, prior screening outside this chart, and risk before deciding.",
           records: breastMatches.slice(0, 8).map(function (item) {
             return {
               date: dateText(item.date) || "Date not recorded",
