@@ -1,31 +1,131 @@
-# SMART Provider App
+# PreventCare
 
-A clinician-facing SMART on FHIR app for GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+PreventCare is a clinician-facing SMART on FHIR prototype for primary care. It helps a clinician review preventive-care information for the patient currently open in the EHR, organize follow-up and confirmation prompts, and prepare one editable visit-note draft.
+
+It is a workflow aid, not a clinical decision system. It does not determine that a service is overdue or a vaccine is due. A missing record in the returned FHIR data is shown as something to confirm, not proof that care was missed.
+
+## Who it is for
+
+Primary care clinicians reviewing preventive care with one patient at a time.
+
+## What it does
+
+- Launches from a simulated EHR with a selected synthetic patient.
+- Reads the patient and available Patient, Condition, Observation, Immunization, Procedure, and Encounter resources.
+- Places observations with coded abnormal interpretations at the top for clinician review.
+- Provides limited age and history prompts for screening review, and a vaccination-history review prompt.
+- Shows the evidence returned from the FHIR server and links to USPSTF or CDC guidance.
+- Lets the clinician mark items as Reviewed with patient, Deferred by patient, Needs chart review, or Check with patient.
+- Captures an optional deferral reason and follow-up date.
+- Builds one editable visit-note draft that can be reviewed and copied into the chart.
+
+## What is new beyond the starter app
+
+The starter page showed a few selected observations to a patient. PreventCare changes the audience and purpose: it launches in a clinician's EHR context, reads several patient-specific resource types, prioritizes review prompts, records visit decisions in the browser, and assembles a single note draft.
+
+## Run the app
+
+The app is published as a GitHub Pages project site:
+
+- App: https://c6arcia.github.io/PreventCare/
+- SMART launch page: https://c6arcia.github.io/PreventCare/launch.html
+
+To try it:
+
+1. Open the SMART Health IT App Launcher at https://launch.smarthealthit.org/.
+2. Choose Provider EHR Launch and FHIR R4.
+3. Select a synthetic patient and provider.
+4. Set the app launch URL to https://c6arcia.github.io/PreventCare/launch.html.
+5. Launch the app and complete the sandbox authorization.
+
+Open the app through the launcher each time. Opening the Pages site directly does not provide the SMART authorization state.
+
+## SMART on FHIR workflow and settings
+
+### Launch type and context
+
+PreventCare uses Provider EHR Launch in the SMART Health IT launcher. The simulated EHR supplies the FHIR server issuer (iss) and an opaque launch value (launch) in the URL to launch.html. That launch context identifies the patient selected in the simulated EHR. The app does not hard-code the patient's ID or server URL.
+
+### FHIR server and SMART discovery
+
+The test sandbox is the SMART Health IT R4 server. launch.html takes iss from the launch URL. fhirclient uses the issuer to discover the authorization and token endpoints from the server's SMART configuration (.well-known/smart-configuration).
+
+### Client ID
+
+my_web_app is the public test client ID used by the sandbox. It identifies the app during authorization. It is not a client secret or an access token. A real EHR deployment would require the app to be registered and use the client ID issued for that registration.
+
+### Scopes
+
+launch.html requests the following scopes:
+
+- launch — asks for the EHR launch context, including the selected patient.
+- openid and fhirUser — request the authenticated user's identity context.
+- patient/Patient.read — read the selected patient's demographics.
+- patient/Condition.read, patient/Observation.read, patient/Immunization.read, patient/Procedure.read, and patient/Encounter.read — read those resource types for the selected patient.
+
+The authorization server may grant fewer scopes than requested. The server can also deny an individual FHIR request. The page shows a partial-data message when a resource query fails.
+
+### Redirect URI
+
+redirectUri: index.html tells fhirclient to return to the app's index.html after authorization. It resolves to the page under the current GitHub Pages site. A production registration must allow the exact redirect URI used by the app.
+
+### Starting and completing authorization
+
+In launch.html, FHIR.oauth2.authorize() starts SMART authorization. The library reads iss and launch from the EHR launch URL, discovers the authorization server, and sends the browser through the authorization-code flow.
+
+After authorization, the server redirects the browser to index.html with the authorization response. FHIR.oauth2.ready() restores the SMART client and completes the token handling. The app then makes authorized FHIR requests. The library manages the protocol details; it does not make the app's FHIR requests on its own.
+
+## FHIR requests and how records relate
+
+index.html gets the selected patient ID from client.patient.id. It reads the Patient resource with client.patient.read(), then searches each resource type using that same patient context:
+
+- Condition?patient={patientId}
+- Observation?patient={patientId}
+- Immunization?patient={patientId}
+- Procedure?subject=Patient/{patientId}
+- Encounter?patient={patientId}
+
+Each response is a FHIR search Bundle; the app reads its entry[].resource values to build the patient context and review cards. Requests ask for up to 100 records per type.
+
+Examples of processing in index.html:
+
+- isAbnormalObservation() looks for coded high, low, abnormal, or critical interpretation values. A match creates a result-review prompt; it does not infer a follow-up order or due date.
+- The blood-pressure prompt checks patient age, recorded hypertension conditions, and blood-pressure observations. It does not determine a screening interval.
+- The colorectal screening prompt uses age and simple display-text matching across procedure, observation, and encounter records to find possible history. It asks the clinician to confirm history and context; it does not decide that screening is due.
+- The immunization card lists returned vaccine records. It does not calculate vaccine eligibility or dose status.
+
+The app links to the USPSTF recommendation list at https://www.uspreventiveservicestaskforce.org/uspstf/recommendation-topics/uspstf-a-and-b-recommendations, its specific blood-pressure screening guidance at https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/hypertension-in-adults-screening and colorectal screening guidance at https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening, and the CDC adult immunization schedule at https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-age.html. Clinicians should check those sources and the complete chart.
+
+## Visit-note workflow
+
+Review statuses and note details are held in the browser page. Build / refresh note assembles the status groups and optional deferral details into one editable text area. Copy note copies the draft for clinician review. The app does not create or update a FHIR note, and does not write review statuses back to the EHR. Refreshing or closing the page may discard the draft and selections.
+
+## Synthetic data and privacy
+
+The app is intended to use synthetic data from the SMART Health IT sandbox. Use synthetic patients for the project demo.
+
+The repository contains a public client ID, not a password or client secret. OAuth access tokens are handled at runtime by fhirclient in the browser; do not paste tokens, authorization codes, passwords, or real patient data into source files, commits, screenshots, or submitted materials.
+
+## Limitations
+
+- The current review prompts are a prototype, not a complete or validated guideline engine.
+- The app relies on the data and permissions returned by the sandbox. An absent or inaccessible resource does not establish that the care was not provided.
+- Screening history matching is limited by coded data and display-text keywords; coded records without matching displays may not be recognized.
+- The abnormal-result prompt depends on interpretation coding. It does not diagnose, determine urgency, or infer a follow-up plan.
+- Vaccine due status, screening intervals, risk factors, contraindications, symptoms, and outside records are not comprehensively assessed.
+- The app requests at most 100 records per resource type and does not currently follow additional search pages.
+- Review choices and the note are not persisted to the server or patient chart.
+
+## Kill the Clipboard
+
+Not applicable. PreventCare is a clinician-facing review workflow and does not create a patient sharing link, QR code, or patient summary for transfer.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
-| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
-| `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and how to sign in. |
-
-## Publish and verify
-
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html` and sign in as a patient. The app opens `index.html` and shows the summary sections. **Create health link** encrypts the summary, hosts it on the public [SHL demo API](https://api.vaxx.link), and shows a QR code you can scan right away.
-
-| Page | Default GitHub Pages URL |
-| --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
-
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
-## Patient sign-in
-
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the summary resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). The sandbox does not implement `Patient/$summary`, so `index.html` assembles the [International Patient Summary](https://hl7.org/fhir/uv/ips/) in the browser. **Create health link** encrypts that document and hosts it on the public [SHL demo API](https://api.vaxx.link), then builds a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) you can scan in the [viewer](https://viewer.tcpdev.org/). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+| index.html | Clinician review interface, SMART callback, FHIR reads, review statuses, and editable note draft. |
+| launch.html | Provider EHR launch and FHIR.oauth2.authorize() call. |
+| health.html | Static hosting smoke check. |
+| .nojekyll | Tells GitHub Pages to serve the files as-is. |
+| README.md | Project purpose, workflow, resource mapping, and limitations. |
