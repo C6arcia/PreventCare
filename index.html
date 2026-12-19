@@ -3,617 +3,749 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PreventCare | Prevention review</title>
+  <title>PreventCare | Preventive care review</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.2/bundle/fhir-client.js"></script>
   <style>
     :root {
       color-scheme: light;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #172b3a;
-      background: #f2f6f8;
-      --navy: #163b50;
-      --teal: #087e83;
-      --line: #d5e0e5;
-      --muted: #506574;
-      --soft: #e8f2f3;
-      --amber: #8b4a08;
-      --amber-bg: #fff4df;
-      --red: #9c3030;
-      --red-bg: #fff0ee;
+      color: #173343;
+      background: #f3f7f8;
+      --ink: #173343;
+      --muted: #566c78;
+      --line: #d5e1e5;
+      --teal: #087b7f;
+      --teal-soft: #e8f5f4;
+      --amber: #8a4d00;
+      --amber-soft: #fff3df;
+      --red: #963232;
+      --red-soft: #fff0ef;
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-size: 1rem; line-height: 1.5; }
-    main { width: min(100% - 2rem, 70rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
-    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
-    .eyebrow { margin: 0 0 .35rem; color: var(--teal); font-size: .78rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
-    h1 { margin: 0; color: var(--navy); font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.12; }
-    h2 { margin: 0; color: var(--navy); font-size: 1.25rem; }
-    h3 { margin: 0; font-size: 1.04rem; }
-    p { margin: .45rem 0; }
-    .patient-chip { min-width: 12rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .85rem; background: white; }
-    .patient-chip strong, .patient-chip span { display: block; }
-    .patient-chip span { color: var(--muted); font-size: .9rem; }
-    .notice { padding: 1rem 1.1rem; margin: 0 0 1.25rem; border: 1px solid #c7dadd; border-radius: .85rem; background: #edf7f7; color: #204b55; }
-    .notice strong { display: block; margin-bottom: .2rem; }
-    .statusline { min-height: 1.5rem; margin: .5rem 0 1rem; color: var(--muted); }
-    .error { margin: .75rem 0; padding: .8rem 1rem; border-left: .3rem solid var(--red); background: var(--red-bg); color: #712323; }
-    .actions { display: grid; gap: .9rem; margin: 1rem 0 1.5rem; }
-    .card { padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-left: .35rem solid #91a8b3; border-radius: .8rem; background: white; box-shadow: 0 2px 8px #193a4b0a; }
-    .card.priority-high { border-left-color: var(--red); }
-    .card.priority-review { border-left-color: #c4811b; }
-    .card.priority-confirm { border-left-color: var(--teal); }
-    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .5rem 1rem; }
-    .priority { display: inline-flex; align-items: center; padding: .18rem .55rem; border-radius: 999px; background: #eff3f5; color: var(--navy); font-size: .78rem; font-weight: 750; }
-    .priority-high .priority { background: var(--red-bg); color: var(--red); }
-    .priority-review .priority { background: var(--amber-bg); color: var(--amber); }
-    .priority-confirm .priority { background: var(--soft); color: #165d61; }
-    .why { margin: .75rem 0; color: #344d5c; }
-    .evidence { margin: .75rem 0; padding: .65rem .8rem; border-radius: .55rem; background: #f5f8f9; color: #304857; font-size: .92rem; }
-    .evidence ul { margin: .25rem 0 0; padding-left: 1.2rem; }
-    .meta { color: var(--muted); font-size: .84rem; }
-    .guideline { font-size: .9rem; }
-    .decision { display: grid; grid-template-columns: minmax(13rem, .9fr) minmax(14rem, 1.4fr); gap: .8rem; align-items: start; margin-top: .85rem; }
-    label { display: block; color: #294354; font-size: .88rem; font-weight: 700; }
-    select, input, textarea, button { font: inherit; }
-    select, input, textarea { width: 100%; margin-top: .25rem; padding: .62rem .7rem; border: 1px solid #b8c9d1; border-radius: .45rem; background: white; color: #172b3a; }
-    textarea { min-height: 4.1rem; resize: vertical; }
-    .defer-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin-top: .7rem; }
-    .note-panel { padding: 1.15rem; border: 1px solid var(--line); border-radius: .85rem; background: white; }
-    .note-panel p { color: var(--muted); }
-    .buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin: .8rem 0; }
-    button { padding: .62rem .9rem; border: 1px solid var(--navy); border-radius: .5rem; background: var(--navy); color: white; font-weight: 700; cursor: pointer; }
-    button.secondary { background: white; color: var(--navy); }
-    button:disabled { opacity: .55; cursor: not-allowed; }
-    a { color: #075d91; }
-    a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #168c96; outline-offset: 2px; }
+    main { width: min(100% - 2rem, 68rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
+    header { margin-bottom: 1rem; }
+    .eyebrow { margin: 0 0 .25rem; color: var(--teal); font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 0; color: var(--ink); font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.15; }
+    h2 { margin: 0; color: var(--ink); font-size: 1.22rem; }
+    h3 { margin: 0; font-size: 1.03rem; }
+    p { margin: .4rem 0; }
+    .patient-card, .notice, .card, .note-panel { border: 1px solid var(--line); border-radius: .8rem; background: #fff; }
+    .patient-card { padding: .9rem 1rem; margin: 1rem 0 .7rem; }
+    .patient-card h2 { margin-bottom: .55rem; font-size: 1rem; }
+    .patient-info { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .45rem 1rem; }
+    .patient-field { min-width: 0; }
+    .patient-field span { display: block; color: var(--muted); font-size: .78rem; }
+    .patient-field strong { display: block; overflow-wrap: anywhere; }
+    .condition-line { padding-top: .55rem; margin-top: .55rem; border-top: 1px solid #edf1f3; color: var(--muted); font-size: .86rem; }
+    .notice { padding: .65rem .85rem; margin: 0 0 1rem; color: #31515b; background: #edf7f7; font-size: .9rem; }
+    .statusline { min-height: 1.4rem; margin: .45rem 0 .8rem; color: var(--muted); }
+    .error { padding: .8rem 1rem; border-left: .3rem solid var(--red); background: var(--red-soft); color: #712323; }
+    .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: .7rem; margin: 1rem 0 .55rem; }
     .small { color: var(--muted); font-size: .84rem; }
-    .context { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .6rem; }
-    .pill { padding: .2rem .55rem; border: 1px solid var(--line); border-radius: 999px; color: #395364; background: #f8fafb; font-size: .83rem; }
+    .actions { display: grid; gap: .65rem; }
+    .card { padding: .9rem 1rem; border-left: .32rem solid #9badb5; }
+    .card.result-card { border-left-color: var(--red); }
+    .card.review-card { border-left-color: #c48a2a; }
+    .card.confirm-card { border-left-color: var(--teal); }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .35rem .8rem; }
+    .title-wrap { display: flex; align-items: flex-start; gap: .55rem; }
+    .icon { width: 1.35rem; flex: 0 0 1.35rem; text-align: center; font-size: 1.05rem; line-height: 1.4; }
+    .app-tag { display: inline-flex; padding: .15rem .5rem; border-radius: 999px; background: var(--teal-soft); color: #135c5e; font-size: .76rem; font-weight: 750; white-space: nowrap; }
+    .potential-tag { background: var(--amber-soft); color: var(--amber); }
+    .subline { margin: .45rem 0; color: #3c5663; font-size: .91rem; }
+    .reason { margin: .45rem 0 0; color: #3c5663; font-size: .88rem; }
+    .result-table { width: 100%; margin-top: .6rem; border-collapse: collapse; font-size: .88rem; }
+    .result-table th { padding: .4rem .5rem; text-align: left; color: var(--muted); font-size: .75rem; font-weight: 750; }
+    .result-table td { padding: .5rem; border-top: 1px solid #e8eef0; vertical-align: top; }
+    .result-table td:first-child { font-weight: 700; }
+    .result-value { white-space: nowrap; }
+    .result-flag { color: var(--red); font-weight: 700; }
+    details { margin-top: .55rem; color: #405b68; font-size: .84rem; }
+    summary { width: fit-content; color: #075d91; cursor: pointer; font-weight: 650; }
+    details p { margin: .45rem 0; }
+    .decision-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .65rem; }
+    .decision-label { color: var(--muted); font-size: .78rem; font-weight: 750; }
+    button, select, input, textarea { font: inherit; }
+    button { padding: .45rem .7rem; border: 1px solid #7c939d; border-radius: .45rem; background: #fff; color: var(--ink); font-size: .84rem; font-weight: 700; cursor: pointer; }
+    button.selected { border-color: var(--teal); background: var(--teal); color: #fff; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #168c96; outline-offset: 2px; }
+    .defer-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; max-width: 42rem; margin-top: .65rem; }
+    label { display: block; color: #294653; font-size: .8rem; font-weight: 700; }
+    input, textarea { width: 100%; margin-top: .2rem; padding: .52rem .6rem; border: 1px solid #b8c9d1; border-radius: .4rem; background: #fff; color: var(--ink); }
+    .note-panel { margin-top: 1rem; padding: 1rem; }
+    .note-panel p { color: var(--muted); font-size: .88rem; }
+    .buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin: .65rem 0; }
+    .buttons button.primary { border-color: var(--ink); background: var(--ink); color: white; }
+    .note-panel textarea { min-height: 11rem; resize: vertical; }
+    .context { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .pill { padding: .15rem .5rem; border: 1px solid var(--line); border-radius: 999px; color: #3b5663; font-size: .8rem; }
+    a { color: #075d91; }
     [hidden] { display: none !important; }
-    @media (max-width: 42rem) {
-      main { width: min(100% - 1.2rem, 70rem); padding-top: 1rem; }
-      header { display: block; }
-      .patient-chip { margin-top: .8rem; }
-      .decision, .defer-fields { grid-template-columns: 1fr; }
-      .card { padding: .95rem; }
+    @media (max-width: 43rem) {
+      main { width: min(100% - 1.1rem, 68rem); padding-top: 1rem; }
+      .patient-info { grid-template-columns: 1fr 1fr; }
+      .patient-field:first-child { grid-column: 1 / -1; }
+      .result-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+      .result-table, .result-table tbody, .result-table tr, .result-table td { display: block; width: 100%; }
+      .result-table tr { padding: .35rem 0; border-top: 1px solid #e8eef0; }
+      .result-table td { display: flex; justify-content: space-between; gap: .8rem; padding: .2rem .15rem; border: 0; text-align: right; }
+      .result-table td::before { content: attr(data-label); color: var(--muted); font-size: .75rem; font-weight: 650; text-align: left; }
+      .defer-fields { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <div>
-        <p class="eyebrow">Primary care · clinician view</p>
-        <h1>PreventCare</h1>
-        <p>Prioritized preventive-care review for the patient open in the EHR.</p>
-      </div>
-      <div class="patient-chip" id="patient-chip" hidden>
-        <strong id="patient-name">Patient context</strong>
-        <span id="patient-detail">Loading patient details…</span>
-      </div>
+      <p class="eyebrow">Primary care · Clinician view</p>
+      <h1>PreventCare</h1>
     </header>
 
-    <section class="notice" aria-label="Prototype limitations">
-      <strong>Clinician review prompts, not clinical decisions</strong>
-      This prototype organizes available chart information. It does not determine that care is overdue,
-      and a missing record means “confirm,” not “not done.” Check each linked guideline and the full chart.
+    <section class="patient-card" aria-labelledby="patient-heading">
+      <h2 id="patient-heading">Patient in the open EHR chart</h2>
+      <div class="patient-info">
+        <div class="patient-field"><span>Name</span><strong id="patient-name">Loading…</strong></div>
+        <div class="patient-field"><span>Age</span><strong id="patient-age">—</strong></div>
+        <div class="patient-field"><span>Recorded gender</span><strong id="patient-gender">—</strong></div>
+      </div>
+      <div id="condition-context" class="condition-line" hidden></div>
     </section>
 
-    <p id="loading" class="statusline" role="status" aria-live="polite">Connecting to the EHR and loading patient records…</p>
+    <p class="notice"><strong>Not found in these records doesn’t mean not done.</strong> The app suggests whether to check the chart or ask the patient before deciding.</p>
+    <p id="loading" class="statusline" role="status" aria-live="polite">Loading patient records…</p>
     <p id="error" class="error" role="alert" hidden></p>
-    <p id="partial-data" class="small" hidden>Some record types could not be loaded. Cards below use only the information that was available.</p>
+    <p id="partial-data" class="small" hidden>Some records could not be loaded. Prompts below use only the information available.</p>
 
-    <section aria-labelledby="actions-title">
-      <h2 id="actions-title">Priority review</h2>
-      <p class="small">Start with recorded result flags, then review prevention history and confirm gaps.</p>
-      <div id="actions" class="actions" aria-live="polite"></div>
-      <p id="no-actions" class="evidence" hidden>No review prompts could be built from the records returned. You can still create a visit note.</p>
-    </section>
-
-    <section id="history-section" class="card" hidden aria-labelledby="history-title">
-      <h2 id="history-title">Recorded history context</h2>
-      <p class="small">Conditions and visit history returned for this patient. Review the source record for details.</p>
-      <div id="condition-list" class="context"></div>
-      <div id="visit-list" class="evidence"></div>
-    </section>
+    <div class="section-head">
+      <h2>Priority review</h2>
+      <span class="small">App suggestions first; clinician records what happened.</span>
+    </div>
+    <div id="actions" class="actions" aria-live="polite"></div>
+    <p id="no-actions" class="small" hidden>No review items could be built from the available records.</p>
 
     <section class="note-panel" aria-labelledby="note-title">
-      <h2 id="note-title">Visit note draft</h2>
-      <p>Build one editable summary of reviewed items, patient deferrals, and anything still needing confirmation. This draft stays in this browser and is not saved to the EHR.</p>
+      <h2 id="note-title">Visit note</h2>
+      <p>Build one editable note from reviewed items, deferrals, and items still needing confirmation. The draft stays in this browser and is not saved to the chart.</p>
       <div class="buttons">
-        <button id="build-note" type="button" disabled>Build / refresh note</button>
-        <button id="copy-note" class="secondary" type="button">Copy note</button>
-        <button id="sign-out" class="secondary" type="button">End SMART session</button>
+        <button id="build-note" class="primary" type="button" disabled>Build / refresh note</button>
+        <button id="copy-note" type="button">Copy note</button>
+        <button id="end-session" type="button">End session</button>
       </div>
-      <label for="note-draft">Editable note</label>
-      <textarea id="note-draft" rows="12" placeholder="Select “Build / refresh note” to assemble the draft."></textarea>
-      <p id="copy-status" class="small" role="status" aria-live="polite"></p>
+      <label for="note-draft">Editable note draft</label>
+      <textarea id="note-draft" rows="10" placeholder="Select “Build / refresh note” to create the draft."></textarea>
+      <p id="copy-status" role="status" aria-live="polite"></p>
     </section>
 
-    <p class="small">
-      Synthetic sandbox data only. No information or review status is written back to the patient chart.
-      <a href="https://www.uspreventiveservicestaskforce.org/uspstf/recommendation-topics/uspstf-a-and-b-recommendations" target="_blank" rel="noopener">USPSTF recommendations</a>
-      ·
-      <a href="https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-age.html" target="_blank" rel="noopener">CDC adult immunization schedule</a>
-    </p>
+    <p class="small">Prototype only: recommendations are limited and require clinician review. <a href="https://www.uspreventiveservicestaskforce.org/uspstf/recommendation-topics/uspstf-a-and-b-recommendations" target="_blank" rel="noopener">USPSTF</a> · <a href="https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-age.html" target="_blank" rel="noopener">CDC adult immunization schedule</a></p>
   </main>
 
   <script>
-    var guidelineLinks = {
+    var sources = {
+      bloodPressure: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/hypertension-in-adults-screening",
       colorectal: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening",
-      hypertension: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/hypertension-in-adults-screening",
-      vaccines: "https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-age.html",
-      uspstf: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation-topics/uspstf-a-and-b-recommendations"
+      shingles: "https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-notes.html",
+      vaccineSchedule: "https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-age.html"
     };
-
     var patientInfo = null;
-    var recordData = {
-      Condition: [], Observation: [], Immunization: [], Procedure: [], Encounter: []
-    };
-    var loadErrors = [];
-    var cardRecords = [];
+    var records = { Condition: [], Observation: [], Immunization: [], Procedure: [], Encounter: [] };
+    var queryErrors = [];
+    var cards = [];
 
     document.getElementById("build-note").addEventListener("click", buildNote);
     document.getElementById("copy-note").addEventListener("click", copyNote);
-    document.getElementById("sign-out").addEventListener("click", function () {
+    document.getElementById("end-session").addEventListener("click", function () {
       sessionStorage.clear();
-      location.href = "./";
+      document.getElementById("actions").hidden = true;
+      document.getElementById("note-title").textContent = "Session ended";
+      document.getElementById("note-draft").value = "";
+      document.getElementById("copy-status").textContent = "Close this page and relaunch PreventCare from the EHR chart.";
     });
 
     FHIR.oauth2.ready().then(function (client) {
       if (!client.patient || !client.patient.id) {
-        throw new Error("The EHR did not provide a selected patient context. Launch PreventCare from a patient chart.");
+        throw new Error("No patient context was provided. Launch PreventCare from a patient chart.");
       }
-      var patientId = client.patient.id;
-      var jobs = [
+      var id = client.patient.id;
+      var requests = [
         client.patient.read().then(function (patient) { patientInfo = patient; }),
-        loadPatientBundle(client, "Condition", "patient", patientId),
-        loadPatientBundle(client, "Observation", "patient", patientId),
-        loadPatientBundle(client, "Immunization", "patient", patientId),
-        loadPatientBundle(client, "Procedure", "subject", "Patient/" + patientId),
-        loadPatientBundle(client, "Encounter", "patient", patientId)
+        searchForPatient(client, "Condition", "patient", id),
+        searchForPatient(client, "Observation", "patient", id),
+        searchForPatient(client, "Immunization", "patient", id),
+        searchForPatient(client, "Procedure", "subject", "Patient/" + id),
+        searchForPatient(client, "Encounter", "patient", id)
       ];
-      return Promise.all(jobs).then(function () {
+      return Promise.all(requests).then(function () {
         renderPatient();
-        renderHistory();
-        cardRecords = makeCards();
-        renderCards(cardRecords);
+        cards = buildCards();
+        renderCards(cards);
         document.getElementById("build-note").disabled = false;
         document.getElementById("loading").hidden = true;
-        if (loadErrors.length) document.getElementById("partial-data").hidden = false;
+        if (queryErrors.length) document.getElementById("partial-data").hidden = false;
       });
     }).catch(function (error) {
       document.getElementById("loading").hidden = true;
-      showError(error.message || "Could not authorize or load the selected patient.");
+      showError(error.message || "Could not authorize or load this patient.");
     });
 
-    function loadPatientBundle(client, resourceType, searchName, searchValue) {
-      var query = resourceType + "?" + searchName + "=" + encodeURIComponent(searchValue) + "&_count=100";
+    function searchForPatient(client, resourceType, parameter, value) {
+      var query = resourceType + "?" + parameter + "=" + encodeURIComponent(value) + "&_count=100";
       if (resourceType === "Observation") query += "&_sort=-date";
       return client.request(query).then(function (bundle) {
-        recordData[resourceType] = ((bundle && bundle.entry) || [])
+        records[resourceType] = ((bundle && bundle.entry) || [])
           .map(function (entry) { return entry.resource; })
           .filter(Boolean);
-      }).catch(function (error) {
-        loadErrors.push(resourceType);
-        recordData[resourceType] = [];
-        return null;
+      }).catch(function () {
+        queryErrors.push(resourceType);
+        records[resourceType] = [];
       });
     }
 
     function renderPatient() {
       var age = ageFromBirthDate(patientInfo.birthDate);
-      document.getElementById("patient-chip").hidden = false;
       document.getElementById("patient-name").textContent = formatName(patientInfo);
-      var detail = [];
-      if (age != null) detail.push(age + " years");
-      if (patientInfo.gender) detail.push("FHIR gender: " + patientInfo.gender);
-      document.getElementById("patient-detail").textContent = detail.join(" · ") || "Demographic details not recorded";
+      document.getElementById("patient-age").textContent = age == null ? "Not recorded" : age + " years";
+      document.getElementById("patient-gender").textContent = patientInfo.gender || "Not recorded";
+      var conditions = activeConditions();
+      if (conditions.length) {
+        var line = document.getElementById("condition-context");
+        line.hidden = false;
+        line.textContent = "Recorded conditions: " + conditions.slice(0, 5).map(function (item) {
+          return conceptText(item.code) || "Condition";
+        }).join(" · ");
+      }
     }
 
-    function makeCards() {
-      var cards = [];
-      var flagged = recordData.Observation.filter(isAbnormalObservation)
-        .sort(function (a, b) { return dateValue(b) - dateValue(a); })
-        .slice(0, 3);
+    function buildCards() {
+      var output = [];
+      var flagged = records.Observation.filter(isAbnormal).sort(function (a, b) {
+        return dateValue(b) - dateValue(a);
+      });
 
       if (flagged.length) {
-        flagged.forEach(function (observation, index) {
-          var itemName = conceptText(observation.code) || "Observation";
-          var flag = interpretationText(observation) || "flagged interpretation";
-          var result = observationValue(observation);
-          cards.push({
-            id: "abnormal-" + (observation.id || index),
-            kind: "abnormal",
-            priority: 0,
-            tier: "Priority 1 · review result",
-            title: "Review recorded result: " + itemName,
-            why: "The Observation carries an interpretation marked " + flag + ". This is a prompt to review the source result; it does not establish a follow-up plan or due date.",
-            evidence: itemName + (result ? " — " + result : "") + dateSuffix(observationDate(observation)),
-            sourceLabel: "FHIR Observation interpretation",
-            sourceUrl: null,
-            defaultStatus: "Needs chart review"
-          });
-        });
-      } else {
-        cards.push({
-          id: "abnormal-none",
-          kind: "abnormal",
-          priority: 0,
-          tier: "Priority 1 · result review",
-          title: "Check for results needing follow-up",
-          why: "No Observation with a clearly coded high, low, abnormal, or critical interpretation was returned. Interpretation coding varies; review the chart and confirm whether any results need follow-up.",
-          evidence: "Observation records returned: " + recordData.Observation.length + ".",
-          sourceLabel: "FHIR Observation records",
-          sourceUrl: null,
-          defaultStatus: "Needs chart review"
+        output.push({
+          id: "results",
+          className: "result-card",
+          icon: "🧪",
+          title: "Results to review",
+          suggestion: "Review chart",
+          type: "results",
+          rows: flagged.slice(0, 8).map(function (observation) {
+            var lab = isLabObservation(observation);
+            return {
+              name: conceptText(observation.code) || "Test result",
+              value: observationValue(observation, false),
+              rawValue: observationValue(observation, true),
+              date: dateText(observationDate(observation)) || "Date not recorded",
+              flag: interpretationText(observation) || "Flagged"
+            };
+          }),
+          why: "These Observation records carry an interpretation marked high, low, abnormal, or critical. Review the source values and context; this flag is not a diagnosis or a follow-up order.",
+          sourceLabel: "FHIR Observation interpretation",
+          sourceUrl: null
         });
       }
 
       var age = patientInfo ? ageFromBirthDate(patientInfo.birthDate) : null;
-      var hasHypertension = recordData.Condition.some(function (condition) {
+      var conditionUnavailable = queryErrors.indexOf("Condition") >= 0;
+      var hypertension = activeConditions().some(function (condition) {
         return /hypertension|high blood pressure/i.test(resourceText(condition));
       });
-      var conditionDataUnavailable = loadErrors.indexOf("Condition") >= 0;
-      if (age != null && age >= 18 && !hasHypertension) {
-        var bpObservations = recordData.Observation.filter(isBloodPressure)
-          .sort(function (a, b) { return dateValue(b) - dateValue(a); });
-        cards.push({
-          id: "bp-screening",
-          kind: "screening",
-          priority: 1,
-          tier: "Preventive screening · review",
-          title: conditionDataUnavailable ? "Confirm blood pressure screening context" : "Review blood pressure screening",
-          why: conditionDataUnavailable
-            ? "Condition history could not be loaded, so the app cannot check whether hypertension is already recorded. Confirm the history before applying screening guidance."
-            : "No hypertension condition was found in the returned Condition records. Confirm history and screening context; the app does not determine screening interval or eligibility.",
-          evidence: bpObservations.length
-            ? bpObservations.slice(0, 2).map(function (item) {
-                return (conceptText(item.code) || "Blood pressure") + ": " + observationValue(item) + dateSuffix(observationDate(item));
-              }).join(" · ")
-            : "No blood pressure Observation found in the returned records. Confirm in other chart sources or with the patient.",
+      if (age != null && age >= 18 && !hypertension) {
+        var pressures = records.Observation.filter(isBloodPressure).sort(function (a, b) {
+          return dateValue(b) - dateValue(a);
+        });
+        output.push({
+          id: "blood-pressure",
+          className: "review-card",
+          icon: "🩺",
+          title: "Blood pressure screening",
+          suggestion: conditionUnavailable || !pressures.length ? "Review chart, then ask patient" : "Review chart",
+          summary: pressures.length
+            ? "A blood pressure result is recorded. Check its context and the full chart."
+            : "No blood pressure result was found in the records reviewed. It may be elsewhere; confirm before deciding.",
+          evidence: pressures.slice(0, 2).map(function (item) {
+            return (conceptText(item.code) || "Blood pressure") + ": " + observationValue(item, false) + dateSuffix(observationDate(item));
+          }),
+          why: conditionUnavailable
+            ? "Condition history was unavailable, so the app could not check whether hypertension is already recorded."
+            : "This age-based prompt follows USPSTF guidance for adults without known hypertension. The app does not determine screening intervals or eligibility from a partial chart.",
           sourceLabel: "USPSTF · Hypertension in Adults: Screening",
-          sourceUrl: guidelineLinks.hypertension,
-          defaultStatus: conditionDataUnavailable || !bpObservations.length ? "Needs confirmation" : "Needs chart review"
+          sourceUrl: sources.bloodPressure
         });
       }
 
       if (age != null && age >= 45 && age <= 85) {
-        var crcContext = recordData.Condition.some(function (condition) {
+        var colorectalContext = records.Condition.some(function (condition) {
           return /colorectal|colon cancer|adenomatous polyp|inflammatory bowel|lynch|familial adenomatous/i.test(resourceText(condition));
         });
-        var crcEvidence = findScreeningEvidence(/colorectal|colonoscop|sigmoidoscop|fecal|stool dna|fit test|occult blood|colon cancer screen/i);
-        var ageBand = age <= 75 ? "Age is within the USPSTF routine screening age range; confirm symptoms, prior history, risk, and screening history before deciding next steps." :
-          "Age is within the USPSTF selective-screening age range; prior screening, health, and patient preference require clinician discussion.";
-        cards.push({
-          id: "colorectal-screening",
-          kind: "screening",
-          priority: 1,
-          tier: age <= 75 ? "Preventive screening · review" : "Preventive screening · discuss",
-          title: "Review colorectal cancer screening history",
-          why: ageBand + (crcContext ? " A related condition or risk term also appears in the returned history and needs clinician review." : ""),
-          evidence: crcEvidence.length
-            ? crcEvidence.slice(0, 3).map(function (item) { return item.label + dateSuffix(item.date); }).join(" · ")
-            : "No matching screening terms were found in these records. Confirm the history; coding and record coverage may be incomplete.",
+        var screeningMatches = findScreeningEvidence(/colorectal|colonoscop|sigmoidoscop|fecal|stool dna|fit test|occult blood|colon cancer screen/i);
+        output.push({
+          id: "colorectal",
+          className: "review-card",
+          icon: "🔎",
+          title: "Colorectal screening history",
+          suggestion: screeningMatches.length ? "Review chart" : "Review chart, then ask patient",
+          summary: screeningMatches.length
+            ? screeningMatches.slice(0, 3).map(function (item) { return item.label + dateSuffix(item.date); }).join(" · ")
+            : "No matching record was found in the records reviewed. It may be recorded elsewhere; this doesn’t mean screening was missed.",
+          why: (age <= 75
+            ? "Age-based review prompt for adults 45–75."
+            : "For ages 76–85, screening decisions are individualized.")
+            + " Confirm symptoms, risk, prior screening, and patient preference. "
+            + (colorectalContext ? "A related history term was found and needs clinician review." : "The app cannot confirm average risk from this record alone."),
           sourceLabel: "USPSTF · Colorectal Cancer: Screening",
-          sourceUrl: guidelineLinks.colorectal,
-          defaultStatus: crcEvidence.length ? "Needs chart review" : "Needs confirmation"
-        });
-      } else if (age == null) {
-        cards.push({
-          id: "age-unknown",
-          kind: "screening",
-          priority: 2,
-          tier: "Needs confirmation",
-          title: "Confirm age context before screening review",
-          why: "A complete birth date was not available, so age-based screening prompts cannot be evaluated.",
-          evidence: "Patient.birthDate is missing or incomplete.",
-          sourceLabel: "Patient resource",
-          sourceUrl: null,
-          defaultStatus: "Check with patient"
+          sourceUrl: sources.colorectal
         });
       }
 
-      var immunizations = recordData.Immunization.slice().sort(function (a, b) {
-        return dateValue({ effectiveDateTime: immunizationDate(b) }) - dateValue({ effectiveDateTime: immunizationDate(a) });
+      output.push(buildVaccineCard(age));
+      output.sort(function (a, b) {
+        var order = { results: 0, review: 1, confirm: 2 };
+        return (order[a.className === "result-card" ? "results" : a.className === "confirm-card" ? "confirm" : "review"] || 0) -
+          (order[b.className === "result-card" ? "results" : b.className === "confirm-card" ? "confirm" : "review"] || 0);
       });
-      cards.push({
-        id: "immunization-review",
-        kind: "vaccine",
-        priority: 2,
-        tier: "Preventive care · confirm history",
-        title: "Review adult immunization history",
-        why: "Compare documented history with the current CDC adult schedule and the patient’s clinical context. This prototype does not determine which vaccines are due.",
-        evidence: immunizations.length
-          ? immunizations.slice(0, 4).map(function (item) {
-              return conceptText(item.vaccineCode) + " (" + (item.status || "status unknown") + ")" + dateSuffix(immunizationDate(item));
-            }).join(" · ")
-          : "No Immunization entries were returned. Confirm other chart sources or ask the patient; absence here does not mean the patient was not vaccinated.",
-        sourceLabel: "CDC · Adult Immunization Schedule",
-        sourceUrl: guidelineLinks.vaccines,
-        defaultStatus: immunizations.length ? "Needs chart review" : "Needs confirmation"
-      });
-
-      cards.sort(function (a, b) { return a.priority - b.priority; });
-      return cards;
+      return output;
     }
 
-    function renderCards(cards) {
+    function buildVaccineCard(age) {
+      var unavailable = queryErrors.indexOf("Immunization") >= 0;
+      var matching = records.Immunization.filter(isZosterRecord);
+      var completed = matching.filter(function (item) { return item.status === "completed"; });
+      var base = {
+        id: "vaccine-history",
+        className: "confirm-card",
+        icon: "💉",
+        title: "Vaccination history",
+        type: "vaccine",
+        sourceLabel: "CDC · Adult Immunization Schedule",
+        sourceUrl: sources.shingles
+      };
+
+      if (age != null && age >= 50 && !unavailable) {
+        if (!completed.length) {
+          base.title = "Shingles vaccine may be due";
+          base.tag = "Potentially due · confirm history";
+          base.className = "review-card";
+          base.suggestion = "Ask patient; check other records";
+          base.summary = "No matching Shingrix record was found here. It may be recorded elsewhere; confirm before deciding whether a dose is due.";
+          base.why = "The CDC recommends a 2-dose recombinant zoster vaccine series for adults 50 and older. This prototype checks age and displayed vaccine names only; it cannot verify outside doses or all clinical context.";
+          base.evidence = ["Matching vaccine records in this response: none."];
+        } else if (completed.length === 1) {
+          var doseDate = immunizationDate(completed[0]);
+          var monthsSince = doseDate ? monthsBetween(doseDate, new Date()) : null;
+          base.title = "Review shingles vaccine series";
+          base.tag = "Series record found";
+          base.suggestion = "Review chart and confirm timing";
+          base.summary = "One possible completed dose was found" + dateSuffix(doseDate) + ". Check for other doses and confirm timing.";
+          base.why = monthsSince != null && monthsSince >= 2
+            ? "The CDC schedule describes a 2-dose series; a second dose may need review."
+            : "A single record is not enough to determine whether or when another dose is due.";
+          base.evidence = ["Matching completed doses found: 1."];
+        } else {
+          base.title = "Review shingles vaccine records";
+          base.tag = "Records found";
+          base.suggestion = "Review chart";
+          base.summary = completed.length + " possible completed doses were found. Confirm product, dates, and series history.";
+          base.why = "The app does not determine whether the series is complete from a text match alone.";
+          base.evidence = ["Matching completed doses found: " + completed.length + "."];
+        }
+      } else if (unavailable) {
+        base.title = "Vaccination history";
+        base.tag = "Needs confirmation";
+        base.suggestion = "Review chart, then ask patient";
+        base.summary = "Immunization records could not be loaded. Check the chart or ask the patient.";
+        base.why = "The app cannot assess vaccine history when the FHIR query is unavailable.";
+        base.evidence = [];
+      } else {
+        var recordsFound = records.Immunization.filter(function (item) { return item.status === "completed"; });
+        base.tag = "History review";
+        base.suggestion = recordsFound.length ? "Review chart" : "Ask patient; check other records";
+        base.summary = recordsFound.length
+          ? recordsFound.slice(0, 4).map(function (item) { return conceptText(item.vaccineCode) + dateSuffix(immunizationDate(item)); }).join(" · ")
+          : "No immunization record was found here. It may be recorded elsewhere; confirm before deciding.";
+        base.why = age == null
+          ? "Age was not available, so the app cannot select an age-based example."
+          : "This is a history-review prompt. The prototype does not determine which other adult vaccines are due.";
+        base.evidence = ["Immunization records returned: " + records.Immunization.length + "."];
+      }
+      return base;
+    }
+
+    function renderCards(items) {
       var host = document.getElementById("actions");
       host.textContent = "";
-      document.getElementById("no-actions").hidden = cards.length > 0;
-      cards.forEach(function (card) {
+      document.getElementById("no-actions").hidden = items.length > 0;
+
+      items.forEach(function (card) {
         var article = document.createElement("article");
-        article.className = "card " + (card.priority === 0 ? "priority-high" : card.priority === 1 ? "priority-review" : "priority-confirm");
+        article.className = "card " + card.className;
         article.dataset.cardId = card.id;
 
         var head = document.createElement("div");
         head.className = "card-head";
+        var titleWrap = document.createElement("div");
+        titleWrap.className = "title-wrap";
+        var icon = document.createElement("span");
+        icon.className = "icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = card.icon;
         var title = document.createElement("h3");
         title.textContent = card.title;
-        var tier = document.createElement("span");
-        tier.className = "priority";
-        tier.textContent = card.tier;
-        head.appendChild(title);
-        head.appendChild(tier);
+        titleWrap.appendChild(icon);
+        titleWrap.appendChild(title);
+        head.appendChild(titleWrap);
+
+        var tag = document.createElement("span");
+        tag.className = "app-tag" + (card.tag && /Potentially due/i.test(card.tag) ? " potential-tag" : "");
+        tag.textContent = card.tag ? card.tag + " · App suggests: " + card.suggestion : "App suggests: " + card.suggestion;
+        head.appendChild(tag);
         article.appendChild(head);
 
-        var why = document.createElement("p");
-        why.className = "why";
-        why.textContent = card.why;
-        article.appendChild(why);
-
-        var evidence = document.createElement("div");
-        evidence.className = "evidence";
-        var evidenceLabel = document.createElement("strong");
-        evidenceLabel.textContent = "Record evidence: ";
-        evidence.appendChild(evidenceLabel);
-        evidence.appendChild(document.createTextNode(card.evidence));
-        article.appendChild(evidence);
-
-        var source = document.createElement("p");
-        source.className = "guideline";
-        source.appendChild(document.createTextNode("Basis: "));
-        if (card.sourceUrl) {
-          var link = document.createElement("a");
-          link.href = card.sourceUrl;
-          link.target = "_blank";
-          link.rel = "noopener";
-          link.textContent = card.sourceLabel;
-          source.appendChild(link);
+        if (card.type === "results") {
+          article.appendChild(makeResultsTable(card.rows));
+          var details = document.createElement("details");
+          var summary = document.createElement("summary");
+          summary.textContent = "Why this appeared · exact source values";
+          details.appendChild(summary);
+          var why = document.createElement("p");
+          why.textContent = card.why;
+          details.appendChild(why);
+          card.rows.forEach(function (row) {
+            var p = document.createElement("p");
+            p.textContent = row.name + ": original FHIR value " + (row.rawValue || "not recorded") + dateSuffix(row.dateRaw);
+            details.appendChild(p);
+          });
+          article.appendChild(details);
         } else {
-          source.appendChild(document.createTextNode(card.sourceLabel));
+          var summaryText = document.createElement("p");
+          summaryText.className = "subline";
+          summaryText.textContent = card.summary;
+          article.appendChild(summaryText);
+          if (card.evidence && card.evidence.length) {
+            var evidence = document.createElement("p");
+            evidence.className = "small";
+            evidence.textContent = card.evidence.join(" · ");
+            article.appendChild(evidence);
+          }
+          var details = document.createElement("details");
+          var summary = document.createElement("summary");
+          summary.textContent = "Why this appeared · guideline source";
+          details.appendChild(summary);
+          var why = document.createElement("p");
+          why.textContent = card.why;
+          details.appendChild(why);
+          var source = document.createElement("p");
+          source.textContent = "Source: ";
+          if (card.sourceUrl) {
+            var link = document.createElement("a");
+            link.href = card.sourceUrl;
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.textContent = card.sourceLabel;
+            source.appendChild(link);
+          } else {
+            source.appendChild(document.createTextNode(card.sourceLabel || "FHIR record"));
+          }
+          details.appendChild(source);
+          article.appendChild(details);
         }
-        article.appendChild(source);
 
-        var decision = document.createElement("div");
-        decision.className = "decision";
-        var statusLabel = document.createElement("label");
-        statusLabel.textContent = "Clinician status";
-        var select = document.createElement("select");
-        select.dataset.field = "status";
-        select.setAttribute("aria-label", "Clinician status for " + card.title);
-        ["Needs chart review", "Check with patient", "Reviewed with patient", "Deferred by patient"].forEach(function (label) {
-          var option = document.createElement("option");
-          option.value = label;
-          option.textContent = label;
-          select.appendChild(option);
-        });
-        select.value = card.defaultStatus;
-        statusLabel.appendChild(select);
-        decision.appendChild(statusLabel);
-
-        var noteLabel = document.createElement("label");
-        noteLabel.textContent = "Visit note detail (optional)";
-        var noteInput = document.createElement("textarea");
-        noteInput.dataset.field = "detail";
-        noteInput.placeholder = "Add a brief clinician-entered note";
-        noteInput.setAttribute("aria-label", "Visit note detail for " + card.title);
-        noteLabel.appendChild(noteInput);
-        decision.appendChild(noteLabel);
-        article.appendChild(decision);
-
-        var deferFields = document.createElement("div");
-        deferFields.className = "defer-fields";
-        deferFields.dataset.deferFields = "true";
-        deferFields.hidden = true;
-        var reasonLabel = document.createElement("label");
-        reasonLabel.textContent = "Deferral reason (optional)";
-        var reasonInput = document.createElement("input");
-        reasonInput.type = "text";
-        reasonInput.dataset.field = "reason";
-        reasonInput.placeholder = "Patient preference or other context";
-        reasonLabel.appendChild(reasonInput);
-        var dateLabel = document.createElement("label");
-        dateLabel.textContent = "Follow-up date (optional)";
-        var dateInput = document.createElement("input");
-        dateInput.type = "date";
-        dateInput.dataset.field = "followup";
-        dateLabel.appendChild(dateInput);
-        deferFields.appendChild(reasonLabel);
-        deferFields.appendChild(dateLabel);
-        article.appendChild(deferFields);
-
-        select.addEventListener("change", function () {
-          deferFields.hidden = select.value !== "Deferred by patient";
-        });
+        addClinicianActions(article, card);
         host.appendChild(article);
       });
     }
 
-    function renderHistory() {
-      var section = document.getElementById("history-section");
-      var conditions = recordData.Condition.filter(function (item) {
-        var state = conceptText(item.clinicalStatus);
-        return !state || /active|recurrence|relapse/i.test(state);
+    function makeResultsTable(rows) {
+      var table = document.createElement("table");
+      table.className = "result-table";
+      var thead = document.createElement("thead");
+      var header = document.createElement("tr");
+      ["Test", "Result", "Date", "Flag"].forEach(function (label) {
+        var th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = label;
+        header.appendChild(th);
       });
-      var visitEntries = recordData.Encounter.slice(0, 5);
-      if (!conditions.length && !visitEntries.length) return;
-      section.hidden = false;
-      var list = document.getElementById("condition-list");
-      list.textContent = "";
-      conditions.slice(0, 12).forEach(function (condition) {
-        var pill = document.createElement("span");
-        pill.className = "pill";
-        pill.textContent = conceptText(condition.code) || "Condition without display text";
-        list.appendChild(pill);
-      });
-      var visits = document.getElementById("visit-list");
-      visits.textContent = "";
-      if (visitEntries.length) {
-        var label = document.createElement("strong");
-        label.textContent = "Recent encounters returned";
-        visits.appendChild(label);
-        var ul = document.createElement("ul");
-        visitEntries.forEach(function (encounter) {
-          var li = document.createElement("li");
-          li.textContent = (conceptText(encounter.type && encounter.type[0]) || encounter.class && encounter.class.display || "Encounter")
-            + dateSuffix(encounter.period && (encounter.period.start || encounter.period.end));
-          ul.appendChild(li);
+      thead.appendChild(header);
+      table.appendChild(thead);
+      var tbody = document.createElement("tbody");
+      rows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        [
+          { label: "Test", value: row.name },
+          { label: "Result", value: row.value, className: "result-value" },
+          { label: "Date", value: row.date },
+          { label: "Flag", value: row.flag, className: "result-flag" }
+        ].forEach(function (cell) {
+          var td = document.createElement("td");
+          td.dataset.label = cell.label;
+          td.textContent = cell.value || "Not recorded";
+          if (cell.className) td.className = cell.className;
+          tr.appendChild(td);
         });
-        visits.appendChild(ul);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      return table;
+    }
+
+    function addClinicianActions(article, card) {
+      var row = document.createElement("div");
+      row.className = "decision-row";
+      var label = document.createElement("span");
+      label.className = "decision-label";
+      label.textContent = "Clinician action:";
+      row.appendChild(label);
+
+      var reviewed = document.createElement("button");
+      reviewed.type = "button";
+      reviewed.textContent = "Reviewed with patient";
+      reviewed.dataset.status = "Reviewed with patient";
+      var deferred = document.createElement("button");
+      deferred.type = "button";
+      deferred.textContent = "Deferred by patient";
+      deferred.dataset.status = "Deferred by patient";
+      row.appendChild(reviewed);
+      row.appendChild(deferred);
+      article.appendChild(row);
+
+      var noteLabel = document.createElement("label");
+      noteLabel.textContent = "Visit note detail (optional)";
+      noteLabel.hidden = true;
+      var detail = document.createElement("input");
+      detail.type = "text";
+      detail.dataset.field = "detail";
+      detail.placeholder = "Brief note";
+      noteLabel.appendChild(detail);
+      article.appendChild(noteLabel);
+
+      var deferFields = document.createElement("div");
+      deferFields.className = "defer-fields";
+      deferFields.hidden = true;
+      var reasonLabel = document.createElement("label");
+      reasonLabel.textContent = "Deferral reason (optional)";
+      var reason = document.createElement("input");
+      reason.type = "text";
+      reason.dataset.field = "reason";
+      reason.placeholder = "Patient preference or other context";
+      reasonLabel.appendChild(reason);
+      var dateLabel = document.createElement("label");
+      dateLabel.textContent = "Follow-up date (optional)";
+      var date = document.createElement("input");
+      date.type = "date";
+      date.dataset.field = "followup";
+      dateLabel.appendChild(date);
+      deferFields.appendChild(reasonLabel);
+      deferFields.appendChild(dateLabel);
+      article.appendChild(deferFields);
+
+      function choose(status) {
+        card.status = status;
+        reviewed.classList.toggle("selected", status === "Reviewed with patient");
+        deferred.classList.toggle("selected", status === "Deferred by patient");
+        noteLabel.hidden = !status;
+        deferFields.hidden = status !== "Deferred by patient";
       }
+      reviewed.addEventListener("click", function () { choose("Reviewed with patient"); });
+      deferred.addEventListener("click", function () { choose("Deferred by patient"); });
     }
 
     function buildNote() {
-      var groups = {
-        "Reviewed with patient": [],
-        "Deferred by patient": [],
-        "Needs confirmation or chart review": []
-      };
-      cardRecords.forEach(function (card) {
+      var patientLabel = formatName(patientInfo);
+      var age = ageFromBirthDate(patientInfo.birthDate);
+      if (age != null) patientLabel += " (" + age + " years)";
+      var reviewed = [];
+      var deferred = [];
+      var pending = [];
+
+      cards.forEach(function (card) {
         var article = document.querySelector('[data-card-id="' + cssEscape(card.id) + '"]');
-        if (!article) return;
-        var status = article.querySelector('[data-field="status"]').value;
-        var detail = article.querySelector('[data-field="detail"]').value.trim();
-        var reason = article.querySelector('[data-field="reason"]').value.trim();
-        var followup = article.querySelector('[data-field="followup"]').value;
-        var line = "- " + card.title + ". " + card.evidence;
-        if (detail) line += " Clinician note: " + detail;
-        if (status === "Reviewed with patient") {
-          groups["Reviewed with patient"].push(line);
-        } else if (status === "Deferred by patient") {
-          if (reason) line += " Deferral reason: " + reason;
-          if (followup) line += " Follow-up date: " + followup;
-          groups["Deferred by patient"].push(line);
+        var entry = "- " + card.title + ": " + (card.summary || card.rows.map(function (row) {
+          return row.name + " " + row.value + " (" + row.date + ", " + row.flag + ")";
+        }).join("; "));
+        if (card.status === "Reviewed with patient") {
+          reviewed.push(entry + noteDetail(article));
+        } else if (card.status === "Deferred by patient") {
+          var reason = article.querySelector('[data-field="reason"]').value.trim();
+          var followup = article.querySelector('[data-field="followup"]').value;
+          deferred.push(entry + noteDetail(article) +
+            (reason ? " Deferral reason: " + reason + "." : "") +
+            (followup ? " Follow-up date: " + followup + "." : ""));
         } else {
-          line += " Status: " + status + ".";
-          groups["Needs confirmation or chart review"].push(line);
+          pending.push(entry + " Suggested next step: " + card.suggestion + ".");
         }
       });
 
-      var patientLabel = patientInfo ? formatName(patientInfo) : "Selected patient";
-      var age = patientInfo ? ageFromBirthDate(patientInfo.birthDate) : null;
-      if (age != null) patientLabel += " (" + age + " years)";
       var lines = [
         "Preventive care review — " + new Date().toLocaleDateString(),
         "Patient: " + patientLabel,
         "",
-        "Reviewed with patient:"
+        "Reviewed with patient:",
+        reviewed.length ? reviewed.join("\n") : "- None marked.",
+        "",
+        "Deferred by patient:",
+        deferred.length ? deferred.join("\n") : "- None marked.",
+        "",
+        "Still needs review or confirmation:",
+        pending.length ? pending.join("\n") : "- None marked.",
+        "",
+        "Draft prepared by PreventCare for clinician review. Confirm against the complete chart and applicable guidance."
       ];
-      lines = lines.concat(groups["Reviewed with patient"].length ? groups["Reviewed with patient"] : ["- None marked."]);
-      lines.push("", "Deferred by patient:");
-      lines = lines.concat(groups["Deferred by patient"].length ? groups["Deferred by patient"] : ["- None marked."]);
-      lines.push("", "Needs confirmation or chart review:");
-      lines = lines.concat(groups["Needs confirmation or chart review"].length ? groups["Needs confirmation or chart review"] : ["- None marked."]);
-      lines.push("", "Draft prepared by PreventCare for clinician review. Confirm against the complete chart and applicable guidance.");
       document.getElementById("note-draft").value = lines.join("\n");
-      document.getElementById("copy-status").textContent = "Draft refreshed. Review and edit it before adding it to the chart.";
+      document.getElementById("copy-status").textContent = "Draft created. Review and edit before adding it to the chart.";
+    }
+
+    function noteDetail(article) {
+      var input = article.querySelector('[data-field="detail"]');
+      var value = input ? input.value.trim() : "";
+      return value ? " Clinician note: " + value + "." : "";
     }
 
     function copyNote() {
       var note = document.getElementById("note-draft");
       if (!note.value.trim()) {
-        document.getElementById("copy-status").textContent = "Build the note draft first.";
+        document.getElementById("copy-status").textContent = "Build the note first.";
         return;
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(note.value).then(function () {
           document.getElementById("copy-status").textContent = "Draft copied. Review it before adding it to the chart.";
-        }).catch(function () {
-          note.focus();
-          note.select();
-          document.getElementById("copy-status").textContent = "Select the draft and copy it manually.";
-        });
+        }).catch(function () { selectNote(note); });
       } else {
-        note.focus();
-        note.select();
-        document.getElementById("copy-status").textContent = "Select the draft and copy it manually.";
+        selectNote(note);
       }
     }
 
-    function findScreeningEvidence(pattern) {
-      var combined = []
-        .concat(recordData.Procedure.map(function (r) { return { resource: r, type: "Procedure", label: conceptText(r.code), date: r.performedDateTime || r.performedPeriod && r.performedPeriod.start }; }))
-        .concat(recordData.Observation.map(function (r) { return { resource: r, type: "Observation", label: conceptText(r.code), date: observationDate(r) }; }))
-        .concat(recordData.Encounter.map(function (r) { return { resource: r, type: "Encounter", label: conceptText(r.type && r.type[0]) || r.class && r.class.display, date: r.period && (r.period.start || r.period.end) }; }));
-      return combined.filter(function (item) { return pattern.test(item.label || ""); })
-        .map(function (item) { return { label: item.type + ": " + (item.label || "coded record"), date: item.date }; });
+    function selectNote(note) {
+      note.focus();
+      note.select();
+      document.getElementById("copy-status").textContent = "Select the draft and copy it manually.";
     }
 
-    function isAbnormalObservation(observation) {
-      var codes = [];
-      (observation.interpretation || []).forEach(function (concept) {
-        (concept.coding || []).forEach(function (coding) {
-          codes.push(String(coding.code || "").toUpperCase());
-          codes.push(String(coding.display || "").toLowerCase());
-        });
-        if (concept.text) codes.push(concept.text.toLowerCase());
+    function activeConditions() {
+      return records.Condition.filter(function (condition) {
+        var status = conceptText(condition.clinicalStatus);
+        return !status || /active|recurrence|relapse/i.test(status);
       });
-      return codes.some(function (value) {
+    }
+
+    function findScreeningEvidence(pattern) {
+      var items = []
+        .concat(records.Procedure.map(function (item) {
+          return { label: conceptText(item.code) || "Procedure", date: item.performedDateTime || item.performedPeriod && item.performedPeriod.start };
+        }))
+        .concat(records.Observation.map(function (item) {
+          return { label: conceptText(item.code) || "Observation", date: observationDate(item) };
+        }))
+        .concat(records.Encounter.map(function (item) {
+          return { label: conceptText(item.type && item.type[0]) || item.class && item.class.display || "Encounter", date: item.period && (item.period.start || item.period.end) };
+        }));
+      return items.filter(function (item) { return pattern.test(item.label); });
+    }
+
+    function isAbnormal(item) {
+      var values = [];
+      (item.interpretation || []).forEach(function (concept) {
+        (concept.coding || []).forEach(function (coding) {
+          values.push(String(coding.code || "").toUpperCase());
+          values.push(String(coding.display || "").toLowerCase());
+        });
+        if (concept.text) values.push(concept.text.toLowerCase());
+      });
+      return values.some(function (value) {
         return ["H", "L", "HH", "LL", "A", "AA", "CR", "CL"].indexOf(value) >= 0 ||
           /abnormal|high|low|critical/.test(value);
       });
     }
 
-    function isBloodPressure(observation) {
-      return hasCode(observation.code, "85354-9") || hasCode(observation.code, "8480-6") || hasCode(observation.code, "8462-4") ||
-        (observation.component || []).some(function (component) {
+    function isBloodPressure(item) {
+      return hasCode(item.code, "85354-9") || hasCode(item.code, "8480-6") || hasCode(item.code, "8462-4") ||
+        (item.component || []).some(function (component) {
           return hasCode(component.code, "8480-6") || hasCode(component.code, "8462-4");
         });
+    }
+
+    function isLabObservation(item) {
+      var categoryCodes = [];
+      (item.category || []).forEach(function (category) {
+        (category.coding || []).forEach(function (coding) { categoryCodes.push(String(coding.code || "").toLowerCase()); });
+      });
+      if (categoryCodes.indexOf("laboratory") >= 0) return true;
+      if (categoryCodes.indexOf("vital-signs") >= 0) return false;
+      var vitalCodes = ["8302-2", "29463-7", "85354-9", "8480-6", "8462-4", "8867-4", "9279-1", "8310-5", "59408-5"];
+      var itemCodes = (item.code && item.code.coding || []).map(function (coding) { return coding.code; });
+      return itemCodes.some(function (code) { return vitalCodes.indexOf(code) < 0; }) &&
+        !!(item.valueQuantity || (item.component || []).some(function (part) { return !!part.valueQuantity; }));
+    }
+
+    function observationValue(item, original) {
+      if (item.valueQuantity && item.valueQuantity.value != null) {
+        return quantityText(item.valueQuantity, isLabObservation(item), original);
+      }
+      if (item.valueString) return item.valueString;
+      if (item.valueCodeableConcept) return conceptText(item.valueCodeableConcept);
+      if (item.component && item.component.length) {
+        return item.component.map(function (part) {
+          var value = part.valueQuantity ? quantityText(part.valueQuantity, isLabObservation(item), original) : "";
+          return (conceptText(part.code) + (value ? ": " + value : "")).trim();
+        }).filter(Boolean).join("; ");
+      }
+      return "";
+    }
+
+    function quantityText(quantity, labValue, original) {
+      var value = Number(quantity.value);
+      var display = labValue && !original && Number.isFinite(value) ? value.toFixed(2) : String(quantity.value);
+      return display + (quantity.unit ? " " + quantity.unit : "");
     }
 
     function hasCode(codeable, code) {
       return !!(codeable && (codeable.coding || []).some(function (coding) { return coding.code === code; }));
     }
 
-    function observationValue(observation) {
-      if (observation.valueQuantity && observation.valueQuantity.value != null) {
-        return observation.valueQuantity.value + (observation.valueQuantity.unit ? " " + observation.valueQuantity.unit : "");
-      }
-      if (observation.valueString) return observation.valueString;
-      if (observation.valueCodeableConcept) return conceptText(observation.valueCodeableConcept);
-      if (observation.component && observation.component.length) {
-        return observation.component.map(function (component) {
-          return conceptText(component.code) + " " + (component.valueQuantity && component.valueQuantity.value != null
-            ? component.valueQuantity.value + " " + (component.valueQuantity.unit || "") : "");
-        }).join("; ");
-      }
-      return "";
+    function interpretationText(item) {
+      return (item.interpretation || []).map(conceptText).filter(Boolean).join(", ");
     }
 
-    function interpretationText(observation) {
-      return (observation.interpretation || []).map(conceptText).filter(Boolean).join(", ");
+    function isZosterRecord(item) {
+      var label = conceptText(item.vaccineCode).toLowerCase();
+      var codes = (item.vaccineCode && item.vaccineCode.coding || []).map(function (coding) {
+        return String(coding.display || "").toLowerCase();
+      }).join(" ");
+      return /zoster|shingrix/.test(label + " " + codes);
     }
 
-    function observationDate(observation) {
-      return observation && (observation.effectiveDateTime || observation.effectivePeriod && observation.effectivePeriod.start || observation.issued) || "";
+    function dateValue(item) {
+      var raw = observationDate(item) || item.performedDateTime || item.period && item.period.start || item.occurrenceDateTime || "";
+      var value = raw ? Date.parse(raw) : 0;
+      return Number.isNaN(value) ? 0 : value;
     }
 
-    function immunizationDate(resource) {
-      return resource.occurrenceDateTime || resource.occurrenceString || "";
+    function observationDate(item) {
+      return item && (item.effectiveDateTime || item.effectivePeriod && item.effectivePeriod.start || item.issued) || "";
+    }
+
+    function immunizationDate(item) {
+      return item.occurrenceDateTime || "";
+    }
+
+    function dateText(value) {
+      if (!value) return "";
+      var parsed = new Date(value);
+      return Number.isNaN(parsed.getTime()) ? String(value).slice(0, 10) : parsed.toLocaleDateString();
     }
 
     function dateSuffix(value) {
-      if (!value) return "";
-      var date = String(value).slice(0, 10);
-      return " · " + date;
+      return value ? " · " + dateText(value) : "";
     }
 
-    function dateValue(resource) {
-      var raw = observationDate(resource) || resource.performedDateTime || resource.period && resource.period.start || "";
-      var value = raw ? Date.parse(raw) : 0;
-      return Number.isNaN(value) ? 0 : value;
+    function monthsBetween(value, endDate) {
+      var start = new Date(value);
+      if (Number.isNaN(start.getTime())) return null;
+      return (endDate.getFullYear() - start.getFullYear()) * 12 +
+        endDate.getMonth() - start.getMonth() -
+        (endDate.getDate() < start.getDate() ? 1 : 0);
     }
 
     function conceptText(concept) {
@@ -638,6 +770,16 @@
       ].filter(Boolean).join(" ");
     }
 
+    function ageFromBirthDate(birthDate) {
+      if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return null;
+      var parts = birthDate.split("-");
+      var birth = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      var today = new Date();
+      var age = today.getFullYear() - birth.getFullYear();
+      if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age -= 1;
+      return age >= 0 && age < 125 ? age : null;
+    }
+
     function formatName(patient) {
       var names = Array.isArray(patient.name) ? patient.name : [];
       var name = names.filter(function (item) { return item && item.use === "official"; })[0] || names[0];
@@ -645,6 +787,414 @@
       if (name.text) return name.text;
       var given = Array.isArray(name.given) ? name.given.filter(Boolean).join(" ") : "";
       return (given + " " + (name.family || "")).trim() || "Name not recorded";
+    }
+
+    function showError(message) {
+      var error = document.getElementById("error");
+      error.hidden = false;
+      error.textContent = message;
+    }
+
+    function cssEscape(value) {
+      return String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    }
+
+    function renderCards(items) {
+      var host = document.getElementById("actions");
+      host.textContent = "";
+      document.getElementById("no-actions").hidden = items.length > 0;
+
+      items.forEach(function (card) {
+        var article = document.createElement("article");
+        article.className = "card " + card.className;
+        article.dataset.cardId = card.id;
+
+        var head = document.createElement("div");
+        head.className = "card-head";
+        var titleWrap = document.createElement("div");
+        titleWrap.className = "title-wrap";
+        var icon = document.createElement("span");
+        icon.className = "icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = card.icon;
+        var title = document.createElement("h3");
+        title.textContent = card.title;
+        titleWrap.appendChild(icon);
+        titleWrap.appendChild(title);
+        head.appendChild(titleWrap);
+
+        var tag = document.createElement("span");
+        tag.className = "app-tag" + (card.tag && /Potentially due/i.test(card.tag) ? " potential-tag" : "");
+        tag.textContent = card.tag ? card.tag + " · App suggests: " + card.suggestion : "App suggests: " + card.suggestion;
+        head.appendChild(tag);
+        article.appendChild(head);
+
+        if (card.type === "results") {
+          article.appendChild(makeResultsTable(card.rows));
+          var details = document.createElement("details");
+          var summary = document.createElement("summary");
+          summary.textContent = "Why this appeared · exact source values";
+          details.appendChild(summary);
+          var why = document.createElement("p");
+          why.textContent = card.why;
+          details.appendChild(why);
+          card.rows.forEach(function (row) {
+            var p = document.createElement("p");
+            p.textContent = row.name + ": original FHIR value " + (row.rawValue || "not recorded") + dateSuffix(row.dateRaw);
+            details.appendChild(p);
+          });
+          article.appendChild(details);
+        } else {
+          var summaryText = document.createElement("p");
+          summaryText.className = "subline";
+          summaryText.textContent = card.summary;
+          article.appendChild(summaryText);
+          if (card.evidence && card.evidence.length) {
+            var evidence = document.createElement("p");
+            evidence.className = "small";
+            evidence.textContent = card.evidence.join(" · ");
+            article.appendChild(evidence);
+          }
+          var details = document.createElement("details");
+          var summary = document.createElement("summary");
+          summary.textContent = "Why this appeared · guideline source";
+          details.appendChild(summary);
+          var why = document.createElement("p");
+          why.textContent = card.why;
+          details.appendChild(why);
+          var source = document.createElement("p");
+          source.textContent = "Source: ";
+          if (card.sourceUrl) {
+            var link = document.createElement("a");
+            link.href = card.sourceUrl;
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.textContent = card.sourceLabel;
+            source.appendChild(link);
+          } else {
+            source.appendChild(document.createTextNode(card.sourceLabel || "FHIR record"));
+          }
+          details.appendChild(source);
+          article.appendChild(details);
+        }
+
+        addClinicianActions(article, card);
+        host.appendChild(article);
+      });
+    }
+
+    function makeResultsTable(rows) {
+      var table = document.createElement("table");
+      table.className = "result-table";
+      var thead = document.createElement("thead");
+      var header = document.createElement("tr");
+      ["Test", "Result", "Date", "Flag"].forEach(function (label) {
+        var th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = label;
+        header.appendChild(th);
+      });
+      thead.appendChild(header);
+      table.appendChild(thead);
+      var tbody = document.createElement("tbody");
+      rows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        [
+          { label: "Test", value: row.name },
+          { label: "Result", value: row.value, className: "result-value" },
+          { label: "Date", value: row.date },
+          { label: "Flag", value: row.flag, className: "result-flag" }
+        ].forEach(function (cell) {
+          var td = document.createElement("td");
+          td.dataset.label = cell.label;
+          td.textContent = cell.value || "Not recorded";
+          if (cell.className) td.className = cell.className;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      return table;
+    }
+
+    function addClinicianActions(article, card) {
+      var row = document.createElement("div");
+      row.className = "decision-row";
+      var label = document.createElement("span");
+      label.className = "decision-label";
+      label.textContent = "Clinician action:";
+      row.appendChild(label);
+
+      var reviewed = document.createElement("button");
+      reviewed.type = "button";
+      reviewed.textContent = "Reviewed with patient";
+      reviewed.dataset.status = "Reviewed with patient";
+      var deferred = document.createElement("button");
+      deferred.type = "button";
+      deferred.textContent = "Deferred by patient";
+      deferred.dataset.status = "Deferred by patient";
+      row.appendChild(reviewed);
+      row.appendChild(deferred);
+      article.appendChild(row);
+
+      var noteLabel = document.createElement("label");
+      noteLabel.textContent = "Visit note detail (optional)";
+      noteLabel.hidden = true;
+      var detail = document.createElement("input");
+      detail.type = "text";
+      detail.dataset.field = "detail";
+      detail.placeholder = "Brief note";
+      noteLabel.appendChild(detail);
+      article.appendChild(noteLabel);
+
+      var deferFields = document.createElement("div");
+      deferFields.className = "defer-fields";
+      deferFields.hidden = true;
+      var reasonLabel = document.createElement("label");
+      reasonLabel.textContent = "Deferral reason (optional)";
+      var reason = document.createElement("input");
+      reason.type = "text";
+      reason.dataset.field = "reason";
+      reason.placeholder = "Patient preference or other context";
+      reasonLabel.appendChild(reason);
+      var dateLabel = document.createElement("label");
+      dateLabel.textContent = "Follow-up date (optional)";
+      var date = document.createElement("input");
+      date.type = "date";
+      date.dataset.field = "followup";
+      dateLabel.appendChild(date);
+      deferFields.appendChild(reasonLabel);
+      deferFields.appendChild(dateLabel);
+      article.appendChild(deferFields);
+
+      function choose(status) {
+        card.status = status;
+        reviewed.classList.toggle("selected", status === "Reviewed with patient");
+        deferred.classList.toggle("selected", status === "Deferred by patient");
+        noteLabel.hidden = !status;
+        deferFields.hidden = status !== "Deferred by patient";
+      }
+      reviewed.addEventListener("click", function () { choose("Reviewed with patient"); });
+      deferred.addEventListener("click", function () { choose("Deferred by patient"); });
+    }
+
+    function buildNote() {
+      var patientLabel = formatName(patientInfo);
+      var age = ageFromBirthDate(patientInfo.birthDate);
+      if (age != null) patientLabel += " (" + age + " years)";
+      var reviewed = [];
+      var deferred = [];
+      var pending = [];
+
+      cards.forEach(function (card) {
+        var article = document.querySelector('[data-card-id="' + cssEscape(card.id) + '"]');
+        var entry = "- " + card.title + ": " + (card.summary || card.rows.map(function (row) {
+          return row.name + " " + row.value + " (" + row.date + ", " + row.flag + ")";
+        }).join("; "));
+        if (card.status === "Reviewed with patient") {
+          reviewed.push(entry + noteDetail(article));
+        } else if (card.status === "Deferred by patient") {
+          var reason = article.querySelector('[data-field="reason"]').value.trim();
+          var followup = article.querySelector('[data-field="followup"]').value;
+          deferred.push(entry + noteDetail(article) +
+            (reason ? " Deferral reason: " + reason + "." : "") +
+            (followup ? " Follow-up date: " + followup + "." : ""));
+        } else {
+          pending.push(entry + " Suggested next step: " + card.suggestion + ".");
+        }
+      });
+
+      var lines = [
+        "Preventive care review — " + new Date().toLocaleDateString(),
+        "Patient: " + patientLabel,
+        "",
+        "Reviewed with patient:",
+        reviewed.length ? reviewed.join("\n") : "- None marked.",
+        "",
+        "Deferred by patient:",
+        deferred.length ? deferred.join("\n") : "- None marked.",
+        "",
+        "Still needs review or confirmation:",
+        pending.length ? pending.join("\n") : "- None marked.",
+        "",
+        "Draft prepared by PreventCare for clinician review. Confirm against the complete chart and applicable guidance."
+      ];
+      document.getElementById("note-draft").value = lines.join("\n");
+      document.getElementById("copy-status").textContent = "Draft created. Review and edit before adding it to the chart.";
+    }
+
+    function noteDetail(article) {
+      var input = article.querySelector('[data-field="detail"]');
+      var value = input ? input.value.trim() : "";
+      return value ? " Clinician note: " + value + "." : "";
+    }
+
+    function copyNote() {
+      var note = document.getElementById("note-draft");
+      if (!note.value.trim()) {
+        document.getElementById("copy-status").textContent = "Build the note first.";
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(note.value).then(function () {
+          document.getElementById("copy-status").textContent = "Draft copied. Review it before adding it to the chart.";
+        }).catch(function () { selectNote(note); });
+      } else {
+        selectNote(note);
+      }
+    }
+
+    function selectNote(note) {
+      note.focus();
+      note.select();
+      document.getElementById("copy-status").textContent = "Select the draft and copy it manually.";
+    }
+
+    function activeConditions() {
+      return records.Condition.filter(function (condition) {
+        var status = conceptText(condition.clinicalStatus);
+        return !status || /active|recurrence|relapse/i.test(status);
+      });
+    }
+
+    function findScreeningEvidence(pattern) {
+      var items = []
+        .concat(records.Procedure.map(function (item) {
+          return { label: conceptText(item.code) || "Procedure", date: item.performedDateTime || item.performedPeriod && item.performedPeriod.start };
+        }))
+        .concat(records.Observation.map(function (item) {
+          return { label: conceptText(item.code) || "Observation", date: observationDate(item) };
+        }))
+        .concat(records.Encounter.map(function (item) {
+          return { label: conceptText(item.type && item.type[0]) || item.class && item.class.display || "Encounter", date: item.period && (item.period.start || item.period.end) };
+        }));
+      return items.filter(function (item) { return pattern.test(item.label); });
+    }
+
+    function isAbnormal(item) {
+      var values = [];
+      (item.interpretation || []).forEach(function (concept) {
+        (concept.coding || []).forEach(function (coding) {
+          values.push(String(coding.code || "").toUpperCase());
+          values.push(String(coding.display || "").toLowerCase());
+        });
+        if (concept.text) values.push(concept.text.toLowerCase());
+      });
+      return values.some(function (value) {
+        return ["H", "L", "HH", "LL", "A", "AA", "CR", "CL"].indexOf(value) >= 0 ||
+          /abnormal|high|low|critical/.test(value);
+      });
+    }
+
+    function isBloodPressure(item) {
+      return hasCode(item.code, "85354-9") || hasCode(item.code, "8480-6") || hasCode(item.code, "8462-4") ||
+        (item.component || []).some(function (component) {
+          return hasCode(component.code, "8480-6") || hasCode(component.code, "8462-4");
+        });
+    }
+
+    function isLabObservation(item) {
+      var categoryCodes = [];
+      (item.category || []).forEach(function (category) {
+        (category.coding || []).forEach(function (coding) { categoryCodes.push(String(coding.code || "").toLowerCase()); });
+      });
+      if (categoryCodes.indexOf("laboratory") >= 0) return true;
+      if (categoryCodes.indexOf("vital-signs") >= 0) return false;
+      var vitalCodes = ["8302-2", "29463-7", "85354-9", "8480-6", "8462-4", "8867-4", "9279-1", "8310-5", "59408-5"];
+      var itemCodes = (item.code && item.code.coding || []).map(function (coding) { return coding.code; });
+      return itemCodes.some(function (code) { return vitalCodes.indexOf(code) < 0; }) &&
+        !!(item.valueQuantity || (item.component || []).some(function (part) { return !!part.valueQuantity; }));
+    }
+
+    function observationValue(item, original) {
+      if (item.valueQuantity && item.valueQuantity.value != null) {
+        return quantityText(item.valueQuantity, isLabObservation(item), original);
+      }
+      if (item.valueString) return item.valueString;
+      if (item.valueCodeableConcept) return conceptText(item.valueCodeableConcept);
+      if (item.component && item.component.length) {
+        return item.component.map(function (part) {
+          var value = part.valueQuantity ? quantityText(part.valueQuantity, isLabObservation(item), original) : "";
+          return (conceptText(part.code) + (value ? ": " + value : "")).trim();
+        }).filter(Boolean).join("; ");
+      }
+      return "";
+    }
+
+    function quantityText(quantity, labValue, original) {
+      var value = Number(quantity.value);
+      var display = labValue && !original && Number.isFinite(value) ? value.toFixed(2) : String(quantity.value);
+      return display + (quantity.unit ? " " + quantity.unit : "");
+    }
+
+    function hasCode(codeable, code) {
+      return !!(codeable && (codeable.coding || []).some(function (coding) { return coding.code === code; }));
+    }
+
+    function interpretationText(item) {
+      return (item.interpretation || []).map(conceptText).filter(Boolean).join(", ");
+    }
+
+    function isZosterRecord(item) {
+      var label = conceptText(item.vaccineCode).toLowerCase();
+      var codes = (item.vaccineCode && item.vaccineCode.coding || []).map(function (coding) {
+        return String(coding.display || "").toLowerCase();
+      }).join(" ");
+      return /zoster|shingrix/.test(label + " " + codes);
+    }
+
+    function dateValue(item) {
+      var raw = observationDate(item) || item.performedDateTime || item.period && item.period.start || item.occurrenceDateTime || "";
+      var value = raw ? Date.parse(raw) : 0;
+      return Number.isNaN(value) ? 0 : value;
+    }
+
+    function observationDate(item) {
+      return item && (item.effectiveDateTime || item.effectivePeriod && item.effectivePeriod.start || item.issued) || "";
+    }
+
+    function immunizationDate(item) {
+      return item.occurrenceDateTime || "";
+    }
+
+    function dateText(value) {
+      if (!value) return "";
+      var parsed = new Date(value);
+      return Number.isNaN(parsed.getTime()) ? String(value).slice(0, 10) : parsed.toLocaleDateString();
+    }
+
+    function dateSuffix(value) {
+      return value ? " · " + dateText(value) : "";
+    }
+
+    function monthsBetween(value, endDate) {
+      var start = new Date(value);
+      if (Number.isNaN(start.getTime())) return null;
+      return (endDate.getFullYear() - start.getFullYear()) * 12 +
+        endDate.getMonth() - start.getMonth() -
+        (endDate.getDate() < start.getDate() ? 1 : 0);
+    }
+
+    function conceptText(concept) {
+      if (!concept) return "";
+      if (concept.text) return concept.text;
+      var coding = (concept.coding || []).filter(function (item) { return item.display; })[0];
+      return coding ? coding.display : "";
+    }
+
+    function conceptValues(value) {
+      if (!value) return [];
+      return Array.isArray(value) ? value : [value];
+    }
+
+    function resourceText(resource) {
+      return [
+        conceptText(resource.code),
+        conceptValues(resource.category).map(conceptText).join(" "),
+        conceptValues(resource.type).map(conceptText).join(" "),
+        conceptValues(resource.reasonCode).map(conceptText).join(" "),
+        resource.text && resource.text.div ? resource.text.div.replace(/<[^>]*>/g, " ") : ""
+      ].filter(Boolean).join(" ");
     }
 
     function ageFromBirthDate(birthDate) {
@@ -655,6 +1205,15 @@
       var age = today.getFullYear() - birth.getFullYear();
       if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age -= 1;
       return age >= 0 && age < 125 ? age : null;
+    }
+
+    function formatName(patient) {
+      var names = Array.isArray(patient.name) ? patient.name : [];
+      var name = names.filter(function (item) { return item && item.use === "official"; })[0] || names[0];
+      if (!name) return "Name not recorded";
+      if (name.text) return name.text;
+      var given = Array.isArray(name.given) ? name.given.filter(Boolean).join(" ") : "";
+      return (given + " " + (name.family || "")).trim() || "Name not recorded";
     }
 
     function showError(message) {
