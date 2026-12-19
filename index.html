@@ -231,7 +231,6 @@
           suggestion: "Review chart",
           type: "results",
           rows: flagged.slice(0, 8).map(function (observation) {
-            var lab = isLabObservation(observation);
             return {
               name: conceptText(observation.code) || "Test result",
               value: observationValue(observation, false),
@@ -270,7 +269,7 @@
           }),
           why: conditionUnavailable
             ? "Condition history was unavailable, so the app could not check whether hypertension is already recorded."
-            : "This age-based prompt follows USPSTF guidance for adults without known hypertension. The app does not determine screening intervals or eligibility from a partial chart.",
+            : "The patient is an adult and the available Condition records do not list hypertension. Confirm history and other chart information; the app does not determine screening intervals or eligibility from a partial chart.",
           sourceLabel: "USPSTF · Hypertension in Adults: Screening",
           sourceUrl: sources.bloodPressure
         });
@@ -324,7 +323,7 @@
       };
 
       if (age != null && age >= 50 && !unavailable) {
-        if (!completed.length) {
+        if (!completed.length && !matching.length) {
           base.title = "Shingles vaccine may be due";
           base.tag = "Potentially due · confirm history";
           base.className = "review-card";
@@ -332,6 +331,13 @@
           base.summary = "No matching Shingrix record was found here. It may be recorded elsewhere; confirm before deciding whether a dose is due.";
           base.why = "The CDC recommends a 2-dose recombinant zoster vaccine series for adults 50 and older. This prototype checks age and displayed vaccine names only; it cannot verify outside doses or all clinical context.";
           base.evidence = ["Matching vaccine records in this response: none."];
+        } else if (!completed.length) {
+          base.title = "Review shingles vaccine record";
+          base.tag = "Status unclear";
+          base.suggestion = "Review chart";
+          base.summary = "A possible vaccine record was returned, but it is not marked completed. Confirm its status before deciding whether a dose is due.";
+          base.why = "The app does not treat a not-done or unclear record as a completed dose.";
+          base.evidence = ["Possible matching records found: " + matching.length + "."];
         } else if (completed.length === 1) {
           var doseDate = immunizationDate(completed[0]);
           var monthsSince = doseDate ? monthsBetween(doseDate, new Date()) : null;
@@ -714,7 +720,7 @@
       var codes = (item.vaccineCode && item.vaccineCode.coding || []).map(function (coding) {
         return String(coding.display || "").toLowerCase();
       }).join(" ");
-      return /zoster|shingrix/.test(label + " " + codes);
+      return /shingrix|recombinant zoster|zoster.{0,30}recombinant|\\brzv\\b/.test(label + " " + codes);
     }
 
     function dateValue(item) {
