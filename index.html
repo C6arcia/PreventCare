@@ -355,23 +355,32 @@
       });
       if (age >= 35 && age <= 70 && !diabetesCondition) {
         var bmiObservation = latestBodyMassIndex();
-        if (!bmiObservation || Number(bmiObservation.valueQuantity.value) >= 25) {
-          var glucoseMatches = findScreeningEvidence(/a1c|hemoglobin a1c|glycated hemoglobin|fasting glucose|plasma glucose|glucose tolerance/i);
-          var diabetesReview = screeningReviewState(glucoseMatches, false, function () { return 36; });
-          var conditionHistoryUnavailable = queryErrors.indexOf("Condition") >= 0;
-          var bmiSummary = bmiObservation
-            ? "Latest recorded BMI: " + Number(bmiObservation.valueQuantity.value).toFixed(2) + " on " + (dateText(observationDate(bmiObservation)) || "date not recorded") + ". "
-            : "BMI was not available, so the app cannot confirm the overweight/obesity criterion. ";
-          output.push({
-            id: "diabetes-screening",
-            className: "review-card",
-            icon: "🩸",
-            title: "Prediabetes and diabetes screening",
-            tag: bmiObservation && !conditionHistoryUnavailable ? diabetesReview.tag : "Confirm eligibility · chart history",
-            suggestion: bmiObservation && !conditionHistoryUnavailable ? diabetesReview.suggestion : "Review BMI, diagnosis, and screening history",
-            summary: bmiSummary +
-              (conditionHistoryUnavailable ? "Condition history could not be loaded; verify whether diabetes is already diagnosed. " : "") +
-              diabetesReview.summary,
+        var bmiValue = bmiObservation ? Number(bmiObservation.valueQuantity.value) : null;
+        var bmiOverweight = bmiValue != null && bmiValue >= 25;
+        var glucoseMatches = findScreeningEvidence(/a1c|hemoglobin a1c|glycated hemoglobin|fasting glucose|plasma glucose|glucose tolerance/i);
+        var diabetesReview = screeningReviewState(glucoseMatches, false, function () { return 36; });
+        var conditionHistoryUnavailable = queryErrors.indexOf("Condition") >= 0;
+        var bmiSummary = bmiObservation
+          ? "Latest recorded BMI: " + bmiValue.toFixed(2) + " on " + (dateText(observationDate(bmiObservation)) || "date not recorded") + ". "
+          : "BMI was not available, so the app cannot confirm the overweight/obesity criterion. ";
+        var diabetesEligibilitySummary = !bmiObservation
+          ? "For adults ages 35–70, USPSTF screening applies when overweight or obesity is present. Confirm BMI and prior screening before deciding."
+          : bmiOverweight
+            ? diabetesReview.summary
+            : "The recorded BMI is below 25; the app does not identify the USPSTF age/BMI criterion from this record. Confirm current BMI and any other risk factors.";
+        output.push({
+          id: "diabetes-screening",
+          className: "review-card",
+          icon: "🩸",
+          title: "Prediabetes and diabetes screening",
+          tag: conditionHistoryUnavailable ? "Confirm diagnosis history" :
+            !bmiObservation ? "Confirm BMI · eligibility" :
+            bmiOverweight ? diabetesReview.tag : "Review BMI and risk",
+          suggestion: conditionHistoryUnavailable ? "Check chart for known diabetes" :
+            !bmiObservation || !bmiOverweight ? "Confirm BMI and eligibility" : diabetesReview.suggestion,
+          summary: bmiSummary +
+            (conditionHistoryUnavailable ? "Condition history could not be loaded; verify whether diabetes is already diagnosed. " : "") +
+            diabetesEligibilitySummary,
             records: glucoseMatches.slice(0, 8).map(function (item) {
               return {
                 date: dateText(item.date) || "Date not recorded",
