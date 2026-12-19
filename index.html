@@ -28,11 +28,12 @@
     .eyebrow { margin: 0 0 .25rem; color: var(--teal); font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     h1 { margin: 0; color: var(--ink); font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.15; }
     h2 { margin: 0; color: var(--ink); font-size: 1.22rem; }
-    h3 { margin: 0; font-size: 1.03rem; }
+    h3 { margin: 0; font-size: 1.1rem; }
     p { margin: .4rem 0; }
     .patient-card, .notice, .card, .note-panel { border: 1px solid var(--line); border-radius: .8rem; background: #fff; }
     .patient-card { padding: .9rem 1rem; margin: 1rem 0 .7rem; }
-    .patient-card h2 { margin-bottom: .55rem; font-size: 1rem; }
+    .patient-card h2 { margin-bottom: .55rem; font-size: 1.1rem; }
+    .deceased-flag { display: inline-block; width: fit-content; margin: .15rem 0 .2rem; padding: .1rem .45rem; border-radius: .3rem; color: #7d2525; background: #fff0ef; font-size: .78rem; font-weight: 750; }
     .patient-info { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .45rem 1rem; }
     .patient-field { min-width: 0; }
     .patient-field span { display: block; color: var(--muted); font-size: .78rem; }
@@ -94,7 +95,10 @@
       .defer-fields { grid-template-columns: 1fr; }
     }
       .record-list { margin: .35rem 0 .2rem; padding-left: 1.25rem; }
-    .record-list li + li { margin-top: .2rem; }
+    .record-list > li { margin: .5rem 0; }
+    .record-heading { margin: 0; color: var(--ink); font-size: .96rem; font-weight: 700; }
+    .record-meta { margin: .1rem 0 .35rem; padding-left: 1.1rem; color: var(--muted); font-size: .82rem; }
+    .record-meta li + li { margin-top: .08rem; }
       .evidence-list { margin-top: .35rem; }
     .evidence-line { margin: .2rem 0; white-space: pre-line; }
   </style>
@@ -109,7 +113,7 @@
     <section class="patient-card" aria-labelledby="patient-heading">
       <h2 id="patient-heading">Patient in the open EHR chart</h2>
       <div class="patient-info">
-        <div class="patient-field"><span>Name</span><strong id="patient-name">Loading…</strong></div>
+        <div class="patient-field"><span>Name</span><span id="deceased-flag" class="deceased-flag" role="status" hidden>Deceased — as recorded in EHR</span><strong id="patient-name">Loading…</strong></div>
         <div class="patient-field"><span>Age</span><strong id="patient-age">—</strong></div>
         <div class="patient-field"><span>Recorded gender</span><strong id="patient-gender">—</strong></div>
       </div>
@@ -208,6 +212,8 @@
     function renderPatient() {
       var age = ageFromBirthDate(patientInfo.birthDate);
       document.getElementById("patient-name").textContent = formatName(patientInfo);
+      var isDeceased = patientInfo.deceasedBoolean === true || !!patientInfo.deceasedDateTime;
+      document.getElementById("deceased-flag").hidden = !isDeceased;
       document.getElementById("patient-age").textContent = age == null ? "Not recorded" : age + " years";
       document.getElementById("patient-gender").textContent = patientInfo.gender || "Not recorded";
       var conditions = activeConditions();
@@ -237,6 +243,7 @@
           rows: flagged.slice(0, 8).map(function (observation) {
             return {
               name: conceptText(observation.code) || "Test result",
+              status: observation.status || "status not recorded",
               value: observationValue(observation, false),
               rawValue: observationValue(observation, true),
               date: dateText(observationDate(observation)) || "Date not recorded",
@@ -268,8 +275,15 @@
           summary: pressures.length
             ? "A blood pressure result is recorded. Check its context and the full chart."
             : "No blood pressure result was found in the records reviewed. It may be elsewhere; confirm before deciding.",
-          evidence: pressures.slice(0, 2).map(function (item) {
-            return (conceptText(item.code) || "Blood pressure") + ": " + observationValue(item, false) + dateSuffix(observationDate(item));
+          records: pressures.slice(0, 8).map(function (item) {
+            return {
+              date: dateText(observationDate(item)) || "Date not recorded",
+              sortDate: observationDate(item),
+              status: item.status || "status not recorded",
+              value: observationValue(item, false) || "Value not recorded",
+              type: conceptText(item.code) || "Blood pressure",
+              flag: interpretationText(item)
+            };
           }),
           why: conditionUnavailable
             ? "Condition history was unavailable, so the app could not check whether hypertension is already recorded."
@@ -380,11 +394,16 @@
           : "This is a history-review prompt. The prototype does not determine which other adult vaccines are due.";
         base.evidence = ["Immunization records returned: " + records.Immunization.length + "."];
       }
-      base.lines = records.Immunization.slice(0, 8).map(function (item) {
-        var name = conceptText(item.vaccineCode) || "Vaccine name not recorded";
-        var status = item.status ? item.status.replace(/-/g, " ") : "status not recorded";
-        var date = dateText(immunizationDate(item)) || "date not recorded";
-        return name + " · " + status + " · " + date;
+      base.records = records.Immunization.slice().sort(function (a, b) {
+        return dateValue(b) - dateValue(a);
+      }).slice(0, 8).map(function (item) {
+        return {
+          date: dateText(immunizationDate(item)) || "Date not recorded",
+          sortDate: immunizationDate(item),
+          status: item.status ? item.status.replace(/-/g, " ") : "status not recorded",
+          value: conceptText(item.vaccineCode) || "Vaccine name not recorded",
+          type: "Immunization"
+        };
       });
       return base;
     }
@@ -420,7 +439,16 @@
         article.appendChild(head);
 
         if (card.type === "results") {
-          article.appendChild(makeResultsTable(card.rows));
+          article.appendChild(makeRecordList(card.rows.map(function (row) {
+            return {
+              date: row.date,
+              sortDate: row.dateRaw,
+              status: row.status || "status not recorded",
+              value: row.value || "Value not recorded",
+              type: row.name,
+              flag: row.flag
+            };
+          })));
           var details = document.createElement("details");
           var summary = document.createElement("summary");
           summary.textContent = "Why this appeared · exact source values";
@@ -439,15 +467,8 @@
           summaryText.className = "subline";
           summaryText.textContent = card.summary;
           article.appendChild(summaryText);
-          if (card.lines && card.lines.length) {
-            var recordList = document.createElement("ul");
-            recordList.className = "record-list";
-            card.lines.forEach(function (line) {
-              var recordItem = document.createElement("li");
-              recordItem.textContent = line;
-              recordList.appendChild(recordItem);
-            });
-            article.appendChild(recordList);
+          if (card.records && card.records.length) {
+            article.appendChild(makeRecordList(card.records));
           }
           if (card.evidence && card.evidence.length) {
             var evidence = document.createElement("div");
@@ -486,6 +507,38 @@
         addClinicianActions(article, card);
         host.appendChild(article);
       });
+    }
+
+    function makeRecordList(recordsList) {
+      var list = document.createElement("ul");
+      list.className = "record-list";
+      recordsList.slice().sort(function (a, b) {
+        var aDate = Date.parse(a.sortDate || a.date || "");
+        var bDate = Date.parse(b.sortDate || b.date || "");
+        return (Number.isNaN(bDate) ? 0 : bDate) - (Number.isNaN(aDate) ? 0 : aDate);
+      }).forEach(function (record) {
+        var item = document.createElement("li");
+        var heading = document.createElement("p");
+        heading.className = "record-heading";
+        heading.textContent = record.date || "Date not recorded";
+        item.appendChild(heading);
+        var fields = document.createElement("ul");
+        fields.className = "record-meta";
+        [
+          ["Status", record.status],
+          ["Value", record.value],
+          ["Type", record.type],
+          ["Flag", record.flag]
+        ].forEach(function (pair) {
+          if (!pair[1]) return;
+          var field = document.createElement("li");
+          field.textContent = pair[0] + ": " + pair[1];
+          fields.appendChild(field);
+        });
+        item.appendChild(fields);
+        list.appendChild(item);
+      });
+      return list;
     }
 
     function makeResultsTable(rows) {
