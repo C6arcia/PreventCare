@@ -7,7 +7,6 @@ https://github.com/C6arcia/PreventCare.git
 
 ### Application Link
 https://c6arcia.github.io/PreventCare/launch.html
-(see launch instructions below)
 
 ## Launch Instructions
 
