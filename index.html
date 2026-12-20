@@ -111,7 +111,7 @@
     </header>
 
     <section class="patient-card" aria-labelledby="patient-heading">
-      <h2 id="patient-heading">Patient in the open EHR chart</h2>
+      <h2 id="patient-heading">Selected patient</h2>
       <div class="patient-info">
         <div class="patient-field"><span id="deceased-flag" class="deceased-flag" role="status" hidden>Deceased — as recorded in EHR</span><span>Name</span><strong id="patient-name">Loading…</strong></div>
         <div class="patient-field"><span>Age</span><strong id="patient-age">—</strong></div>
@@ -170,12 +170,12 @@
       document.getElementById("actions").hidden = true;
       document.getElementById("note-title").textContent = "Session ended";
       document.getElementById("note-draft").value = "";
-      document.getElementById("copy-status").textContent = "Close this page and relaunch PreventCare from the EHR chart.";
+      document.getElementById("copy-status").textContent = "Close this page and reopen PreventCare from the app link.";
     });
 
     FHIR.oauth2.ready().then(function (client) {
       if (!client.patient || !client.patient.id) {
-        throw new Error("No patient context was provided. Launch PreventCare from a patient chart.");
+        throw new Error("No patient was selected during sign-in. Reopen PreventCare and choose a patient in the SMART sandbox.");
       }
       var id = client.patient.id;
       var requests = [
