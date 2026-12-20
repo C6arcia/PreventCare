@@ -11,18 +11,13 @@ https://c6arcia.github.io/PreventCare/launch.html
 
 ## Launch Instructions
 
-1. Open the [SMART Health IT App Launcher](https://launch.smarthealthit.org/).
-2. Choose **Provider EHR Launch** and **FHIR R4**.
-3. Use synthetic patient data in the sandbox.
-4. When asked for the app launch URL, enter:
+1. Open the [PreventCare app link](https://c6arcia.github.io/PreventCare/launch.html).
+2. PreventCare sends you to the SMART Health IT sandbox sign-in page.
+3. Sign in as a synthetic provider and choose a synthetic patient when prompted.
+4. Approve the requested read access.
+5. The sandbox returns you to PreventCare.
 
-   `https://c6arcia.github.io/PreventCare/launch.html`
-
-   The app uses the public client ID `my_web_app`; there is no client secret to enter.
-5. Start the launch and authorize the requested access in the sandbox.
-6. The sandbox should return you to PreventCare with the selected patient’s record.
-
-A successful launch shows the patient’s name and details, followed by preventive care review cards, relevant history, and a note draft. Start each session from the launcher; opening or refreshing `index.html` directly may produce “No state parameter found” because the SMART launch context is missing.
+A successful launch shows the selected patient’s name and details, followed by preventive care review cards, relevant history, and a note draft. Start each session from the app link above. Do not open `index.html` directly; it is the return page after authorization.
 
 ## 1. PreventCare Purpose
 
@@ -36,7 +31,7 @@ Compared with the SMART app starter, PreventCare adds a patient launch, a preven
 
 The app connects to the SMART Health IT FHIR R4 sandbox. After authorization, `index.html` uses `FHIR.oauth2.ready()` from the `fhirclient` library to complete the SMART return flow and prepare an authorized client.
 
-For the patient supplied by the SMART launch, it reads:
+For the patient selected during SMART sign-in, it reads:
 
 | Resource | How the app uses it: |
 |---|---|
@@ -47,23 +42,23 @@ For the patient supplied by the SMART launch, it reads:
 | `Procedure` | Shows recorded screening procedures such as colonoscopy. |
 | `Encounter` | Provides encounter history for context. |
 
-These resources are searched in the selected patient’s context. The returned records are used together: the `Patient` resource provides demographic context, and the other resources provide recorded history that may inform the dashboard’s prompts. The app sorts history by date where available and limits each request to the first 100 records.
+These resources are searched in the patient context returned by SMART sign-in. The returned records are used together: the `Patient` resource provides demographic context, and the other resources provide recorded history that may inform the dashboard’s prompts. The app sorts history by date where available and limits each request to the first 100 records.
 
 ## 3. SMART Workflow and Settings
 
-PreventCare uses a **Provider EHR Launch** from the SMART Health IT launcher with the **FHIR R4** sandbox. The launcher supplies the FHIR server base URL (`iss`) and launch context, including the selected patient. The app uses that server’s SMART authorization configuration to find the authorization and token endpoints.
+PreventCare uses a **Provider Standalone Launch** with the SMART Health IT FHIR R4 sandbox. The clinician opens the app link directly. The app sends the browser to the sandbox, where the clinician signs in and selects a synthetic patient. The app is configured with the sandbox’s FHIR server address (`iss`) in `launch.html`; no EHR launch URL is needed.
 
-The authorization code is exchanged for an access token through the `fhirclient` SDK. The SDK handles protocol details; the app uses the resulting authorized client for FHIR requests.
+The `fhirclient` library uses the server address to discover the SMART sign-in and token endpoints. After the clinician approves access, it handles the authorization-code and access-token exchange. The app then uses the authorized client to read the selected patient’s records.
 
 | Setting | What it means in this app: |
 |---|---|
-| **Launch type** | Provider EHR launch. The sandbox starts the app and supplies server and patient context. |
-| **FHIR server base URL (`iss`)** | Supplied at launch by the SMART sandbox; the app does not hard-code a patient or server URL. |
+| **Launch type** | Provider standalone. The clinician opens PreventCare directly, signs in to the sandbox, and selects a patient. |
+| **FHIR server base URL (`iss`)** | The SMART Health IT R4 simulator address is built in `launch.html`. The library uses it to find the sandbox’s SMART sign-in settings. |
 | **Client ID** | `my_web_app`, a public client identifier for the app. It is not a password, client secret, or access token. |
-| **Scopes** | `launch` receives launch context; `openid` and `fhirUser` request identity context; `patient/Patient.read`, `patient/Condition.read`, `patient/Observation.read`, `patient/Immunization.read`, `patient/Procedure.read`, and `patient/Encounter.read` request patient-scoped read access to the listed resources. The sandbox may grant fewer scopes than requested. |
-| **Redirect URI** | `index.html`, which resolves to `https://c6arcia.github.io/PreventCare/index.html`. It must match the app’s configured redirect address so the authorization service can safely return the browser to the app. |
-| **Starting authorization** | `launch.html` reads the launch parameters and calls `FHIR.oauth2.authorize(...)`. The browser is redirected to the sandbox to authorize the requested access. |
-| **Completing authorization** | `index.html` calls `FHIR.oauth2.ready()`. The SDK handles the return, completes the authorization code and token exchange when needed, and returns an authorized FHIR client. |
+| **Scopes** | `launch/patient` asks the sandbox to provide a selected patient; `openid` and `fhirUser` request the signed-in clinician’s identity context; `patient/Patient.read`, `patient/Condition.read`, `patient/Observation.read`, `patient/Immunization.read`, `patient/Procedure.read`, and `patient/Encounter.read` request read access to that patient’s listed resources. The sandbox may grant fewer scopes than requested. |
+| **Redirect URI** | `index.html`, which resolves to `https://c6arcia.github.io/PreventCare/index.html`. After approval, the sandbox returns the browser there. |
+| **Starting authorization** | `launch.html` calls `FHIR.oauth2.authorize(...)`. The app supplies its sandbox issuer, client ID, scopes, and redirect URI; the library sends the browser to sign in. |
+| **Completing authorization** | `index.html` calls `FHIR.oauth2.ready()`. The library handles the return and authorization-code/token exchange, then gives the app an authorized FHIR client. |
 
 ## 4. Accurate and Understandable Information
 
