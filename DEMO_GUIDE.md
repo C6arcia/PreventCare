@@ -14,7 +14,7 @@ This guide gives a simple walkthrough for demonstrating the app and explaining t
 
 ### 1. Explain the app’s purpose
 
-Say that PreventCare is for primary care clinicians reviewing preventive care for one patient in the EHR. It helps bring patient context, abnormal observations, screening history, and immunization history into a focused review workflow.
+Say that PreventCare is for primary care clinicians reviewing preventive care for one patient during a visit. It helps bring patient context, abnormal observations, screening history, and immunization history into a focused review workflow.
 
 Show the dashboard and explain what the clinician can do:
 
@@ -28,9 +28,9 @@ Explain what was added beyond the starter app: the starter’s selected-observat
 
 ### 2. Show the sandbox and synthetic patient
 
-Open the app link, sign in to the SMART Health IT sandbox as a synthetic provider, and choose a synthetic patient.
+Open the app link. It sends the browser to the SMART Health IT R4 sandbox. Sign in as a synthetic provider and choose a synthetic patient when asked.
 
-Identify the sandbox as the SMART Health IT R4 simulator. The FHIR server base URL is not hard-coded: the simulator supplies it as the `iss` parameter to `launch.html`. In the recording, show the actual `iss` parameter name and obscure the rest of the URL if needed.
+This is a **Provider Standalone** launch: the clinician opens the app directly, outside an EHR chart. The app builds the SMART Health IT R4 server address (`iss`) in `launch.html`; it does not receive an EHR `launch` parameter.
 
 ### 3. Explain the SMART launch and authorization code flow
 
@@ -54,7 +54,7 @@ Show the scope array in `launch.html` and describe each group:
 
 | Scope | Why it is requested |
 | --- | --- |
-| `launch` | Requests the EHR launch context. The EHR launch supplies the selected patient context. |
+| `launch/patient` | Asks the sandbox to let the clinician choose a patient for this session. |
 | `openid`, `fhirUser` | Request identity context for the authenticated user. The current dashboard does not display the clinician identity. |
 | `patient/Patient.read` | Reads demographics and the deceased indicator for the selected patient. |
 | `patient/Condition.read` | Reads recorded diagnoses and context used by review prompts. |
