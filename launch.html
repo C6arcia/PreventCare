@@ -3,61 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Launch Prevention Navigator</title>
+  <title>Launch PreventCare</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.2/bundle/fhir-client.js"></script>
 </head>
 <body>
   <main>
     <h1 id="heading">Starting clinician sign-in…</h1>
     <p id="message" role="status" aria-live="polite">
-      The SMART sandbox is authorizing the app for the selected patient.
+      The SMART sandbox will ask you to sign in and choose a synthetic patient.
     </p>
     <p id="error" role="alert" hidden></p>
   </main>
 
   <script>
-    // A Provider EHR Launch supplies iss and launch in this page's URL.
-    // fhirclient reads those parameters and uses the EHR's SMART configuration.
-    var launchParameters = new URLSearchParams(window.location.search);
-    var errorNode = document.getElementById("error");
+    // Provider standalone launch for the SMART Health IT R4 sandbox.
+    // launch/patient asks the sandbox to provide a selected patient.
+    var launchOptions = [
+      2, "", "", "AUTO",
+      0, 0, 0,
+      "", "", "", "", "", "", "",
+      0, 1, ""
+    ];
 
-    if (!launchParameters.get("iss") || !launchParameters.get("launch")) {
+    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
+      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
+      + "/fhir";
+
+    FHIR.oauth2.authorize({
+      // Public sandbox client ID; no client secret is used.
+      clientId: "my_web_app",
+
+      // Sign in as a provider, choose a patient, and read that patient's records.
+      scope: [
+        "launch/patient",
+        "openid",
+        "fhirUser",
+        "patient/Patient.read",
+        "patient/Condition.read",
+        "patient/Observation.read",
+        "patient/Immunization.read",
+        "patient/Procedure.read",
+        "patient/Encounter.read"
+      ].join(" "),
+
+      // Return to the dashboard after authorization.
+      redirectUri: "index.html",
+      iss: sandboxIss
+    }).catch(function (error) {
       document.getElementById("heading").textContent =
-        "Launch this app from the SMART sandbox";
+        "Could not start clinician sign-in";
       document.getElementById("message").textContent =
-        "Choose Provider EHR Launch, select a synthetic patient and provider, " +
-        "and use this page as the app launch URL.";
-      errorNode.hidden = true;
-    } else {
-      FHIR.oauth2.authorize({
-        // Sandbox public-client ID. Use the ID registered with an EHR for a real deployment.
-        clientId: "my_web_app",
-
-        // Request launch context, clinician identity, and read access to the
-        // patient resources used by Prevention Navigator.
-        scope: [
-          "launch",
-          "openid",
-          "fhirUser",
-          "patient/Patient.read",
-          "patient/Condition.read",
-          "patient/Observation.read",
-          "patient/Immunization.read",
-          "patient/Procedure.read",
-          "patient/Encounter.read"
-        ].join(" "),
-
-        // Return to the app after authorization.
-        redirectUri: "index.html"
-      }).catch(function (error) {
-        document.getElementById("heading").textContent =
-          "Could not start clinician sign-in";
-        document.getElementById("message").textContent =
-          "Launch the app again from the SMART sandbox.";
-        errorNode.hidden = false;
-        errorNode.textContent = error.message || String(error);
-      });
-    }
+        "Open the PreventCare app link again and retry sign-in.";
+      var errorNode = document.getElementById("error");
+      errorNode.hidden = false;
+      errorNode.textContent = error.message || String(error);
+    });
   </script>
 </body>
 </html>
