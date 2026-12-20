@@ -36,7 +36,7 @@ Identify the sandbox as the SMART Health IT R4 simulator. The FHIR server base U
 
 Open `launch.html` and show these elements:
 
-- The page checks for `iss` and `launch`; without them, it tells the user to start from the sandbox.
+- The page builds the SMART Health IT R4 sandbox address (`iss`) for this standalone demo.
 - `FHIR.oauth2.authorize()` starts authorization.
 - `clientId: "my_web_app"` identifies this public test app. It is not a client secret or an access token.
 - `scope` requests patient selection, clinician identity context, and read access to the patient resources used by the app.
