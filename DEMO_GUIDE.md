@@ -5,11 +5,10 @@ This guide gives a simple walkthrough for demonstrating the app and explaining t
 ## Before recording
 
 1. Use only a synthetic SMART Health IT patient.
-2. Launch PreventCare through the SMART Health IT App Launcher. Do not open the Pages dashboard directly.
-3. In the sandbox, choose **Provider EHR Launch** and **FHIR R4**. Use:
-   `https://c6arcia.github.io/PreventCare/launch.html`
-4. Have the patient chart and the repository open so you can show the dashboard and code.
-5. Keep authorization codes, `state` values, access tokens, passwords, and real patient information out of the recording. You can show the launch URL’s parameter names while obscuring their values.
+2. Open the deployed app link: `https://c6arcia.github.io/PreventCare/launch.html`.
+3. Sign in to the sandbox as a synthetic provider, choose a synthetic patient, and approve the requested access.
+4. Have the dashboard and repository open so you can show the app and code.
+5. Keep authorization codes, `state` values, access tokens, passwords, and real patient information out of the recording.
 
 ## Suggested recording walkthrough
 
@@ -29,7 +28,7 @@ Explain what was added beyond the starter app: the starter’s selected-observat
 
 ### 2. Show the sandbox and synthetic patient
 
-Show the SMART Health IT launcher, select **Provider EHR Launch** and **FHIR R4**, then select a synthetic patient and provider. Enter the launch page URL listed above.
+Open the app link, sign in to the SMART Health IT sandbox as a synthetic provider, and choose a synthetic patient.
 
 Identify the sandbox as the SMART Health IT R4 simulator. The FHIR server base URL is not hard-coded: the simulator supplies it as the `iss` parameter to `launch.html`. In the recording, show the actual `iss` parameter name and obscure the rest of the URL if needed.
 
@@ -40,10 +39,10 @@ Open `launch.html` and show these elements:
 - The page checks for `iss` and `launch`; without them, it tells the user to start from the sandbox.
 - `FHIR.oauth2.authorize()` starts authorization.
 - `clientId: "my_web_app"` identifies this public test app. It is not a client secret or an access token.
-- `scope` requests the launch context, user identity context, and read access to the patient resources used by the app.
+- `scope` requests patient selection, clinician identity context, and read access to the patient resources used by the app.
 - `redirectUri: "index.html"` sends the browser back to the dashboard under this GitHub Pages site.
 
-Explain the sequence in your own words: the SMART sandbox opens `launch.html` with `iss` and `launch`; fhirclient uses the issuer to discover the authorization and token endpoints from SMART configuration; the browser goes to the authorization server; after clinician authorization, the authorization server redirects back with an authorization response. The public app uses the authorization-code flow, and fhirclient performs the token handling. The app does not embed a client secret.
+Explain the sequence in your own words: the clinician opens PreventCare directly; `launch.html` gives fhirclient the SMART sandbox issuer; fhirclient discovers the authorization and token endpoints from SMART configuration; the browser goes to the sandbox sign-in page; after the clinician signs in and approves, the sandbox returns the browser to the app. The public app uses the authorization-code flow, and fhirclient performs the token handling. The app does not embed a client secret.
 
 The redirect URI must match the configured app URL. For this repository, the relative URI resolves to:
 
@@ -78,7 +77,7 @@ Show `searchForPatient()` and the request list. The app requests:
 - `Procedure?subject=Patient/{patientId}`
 - `Encounter?patient={patientId}`
 
-The patient reference ties each response to the patient selected in the EHR launch. The app extracts each search Bundle’s `entry[].resource` records. It requests up to 100 records per resource type and does not currently follow additional pages.
+The patient reference ties each response to the patient selected during SMART sign-in. The app extracts each search Bundle’s `entry[].resource` records. It requests up to 100 records per resource type and does not currently follow additional pages.
 
 Use these code locations in `index.html`:
 
